@@ -283,12 +283,16 @@
             <div class="form-grid">
               <div class="form-group">
                 <label for="inpSafra">Safra *</label>
-                <input type="text" id="inpSafra" placeholder="Ex.: Safra 2026/2027" required />
+                <select id="inpSafra" required>
+                  <option value="">Selecione a Safra...</option>
+                </select>
               </div>
 
               <div class="form-group">
                 <label for="inpArea">Área *</label>
-                <input type="text" id="inpArea" placeholder="Ex.: Gente & Gestão" required />
+                <select id="inpArea" required>
+                  <option value="">Selecione a Área...</option>
+                </select>
               </div>
 
               <div class="form-group">
@@ -424,8 +428,24 @@
       // Cole aqui a URL do gatilho HTTP do Power Automate para cadastro de Metas Macro
       powerAutomateApiUrl: "",
 
-      // Escopo de API exposto ou Microsoft Graph para emissão do token no tenant
-      // Ex.: ["api://<clientId-da-api>/Acesso.Escrita"] ou ["openid", "profile", "User.Read"]
+      safras: [
+        "2026/2027",
+        "2027/2028",
+        "2028/2029",
+        "2029/2030",
+        "2030/2031",
+        "2031/2032"
+      ],
+
+      areas: [
+        "Dados",
+        "Administração de Pessoal",
+        "Recrutamento",
+        "DHO",
+        "BP's",
+        "Treinamentos"
+      ],
+
       scopes: ["openid", "profile", "offline_access", "User.Read"],
       redirectUri: window.location.origin + window.location.pathname
     };
@@ -436,6 +456,13 @@
     let currentUser = null;
     let sentMetas = [];
     let generatedCycles = [];
+
+    function populateBaseDropdowns() {
+      populateSelect("inpSafra", CONFIG.safras, "Selecione a Safra...", false);
+      populateSelect("inpArea", CONFIG.areas, "Selecione a Área...", false);
+      populateSelect("filterSafra", CONFIG.safras, "Todas as Safras", false);
+      populateSelect("filterArea", CONFIG.areas, "Todas as Áreas", false);
+    }
 
     function initMsal() {
       if (msalInitPromise) return msalInitPromise;
@@ -482,6 +509,7 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      populateBaseDropdowns();
       initMsal().catch(() => {});
     });
 
@@ -572,8 +600,8 @@
       }
 
       const payload = {
-        safra: document.getElementById("inpSafra").value.trim(),
-        area: document.getElementById("inpArea").value.trim(),
+        safra: document.getElementById("inpSafra").value,
+        area: document.getElementById("inpArea").value,
         subArea: document.getElementById("inpSubArea").value.trim(),
         idAcao: document.getElementById("inpIdAcao").value.trim(),
         acaoMacro: document.getElementById("inpAcaoMacro").value.trim(),
@@ -591,7 +619,6 @@
       btn.textContent = "Validando Token & Enviando...";
 
       try {
-        // Exige token válido gerado via login Microsoft no tenant configurado
         const accessToken = await getRequiredMicrosoftToken();
 
         const response = await fetch(CONFIG.powerAutomateApiUrl.trim(), {
@@ -690,14 +717,10 @@
 
     function rebuildCyclesFromMetas() {
       generatedCycles = [];
-      const safras = new Set();
-      const areas = new Set();
       const freqs = new Set();
 
       sentMetas.forEach(m => {
         if (!m.dataInicio || !m.dataFim) return;
-        if (m.safra) safras.add(m.safra);
-        if (m.area) areas.add(m.area);
         if (m.prazoFreq) freqs.add(m.prazoFreq);
 
         expandCycles(m.dataInicio, m.dataFim, m.prazoFreq).forEach(cyc => {
@@ -722,16 +745,16 @@
       document.getElementById("kpiDone").textContent = generatedCycles.filter(x => x.status === "Realizado").length;
       document.getElementById("kpiPend").textContent = generatedCycles.filter(x => x.status !== "Realizado").length;
 
-      populateSelect("filterSafra", safras, "Todas as Safras");
-      populateSelect("filterArea", areas, "Todas as Áreas");
-      populateSelect("filterFreq", freqs, "Todas as Frequências");
+      populateSelect("filterFreq", freqs, "Todas as Frequências", true);
     }
 
-    function populateSelect(id, setObj, defaultLabel) {
+    function populateSelect(id, itemsCollection, defaultLabel, shouldSort = true) {
       const sel = document.getElementById(id);
       const prev = sel.value;
       sel.innerHTML = `<option value="">${defaultLabel}</option>`;
-      Array.from(setObj).sort().forEach(v => {
+      const arr = Array.from(itemsCollection);
+      if (shouldSort) arr.sort();
+      arr.forEach(v => {
         const opt = document.createElement("option");
         opt.value = v;
         opt.textContent = v;
