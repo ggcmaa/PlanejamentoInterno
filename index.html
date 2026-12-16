@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planejamento da Safra • Gestão & Metas Macro</title>
+  <script>
+    window.msalReadyPromise = new Promise((resolve, reject) => {
+      const cdns = [
+        "https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.38.3/lib/msal-browser.min.js",
+        "https://unpkg.com/@azure/msal-browser@2.38.3/lib/msal-browser.min.js",
+        "https://alcdn.msauth.net/browser/2.38.3/js/msal-browser.min.js"
+      ];
+      let i = 0;
+      function loadNext() {
+        if (window.msal && window.msal.PublicClientApplication) return resolve();
+        if (i >= cdns.length) {
+          return reject(new Error("Não foi possível carregar o MSAL. Verifique a conexão com a internet."));
+        }
+        const script = document.createElement("script");
+        script.src = cdns[i++];
+        script.async = true;
+        script.onload = () => (window.msal && window.msal.PublicClientApplication ? resolve() : loadNext());
+        script.onerror = loadNext;
+        document.head.appendChild(script);
+      }
+      loadNext();
+    });
+  </script>
+  <style>
+    :root {
+      --bg-primary: #0b1116;
+      --bg-secondary: #121b22;
+      --bg-card: #16212a;
+      --border-color: #243442;
+      --accent: #009b3a;
+      --accent-hover: #007d2f;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg-primary); color: var(--text-main); min-height: 100vh; }
+
+    header {
+      background: var(--bg-secondary);
+      border-bottom: 2px solid var(--accent);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.85rem; }
+    .brand-dot { width: 12px; height: 34px; background: var(--accent); border-radius: 4px; }
+    .brand h1 { font-size: 1.2rem; font-weight: 700; color: #fff; }
+    .brand span { font-size: 0.82rem; color: var(--text-muted); display: block; }
+
+    .user-controls { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .user-badge {
+      font-size: 0.82rem; color: #cbd5e1; background: var(--bg-primary);
+      padding: 0.45rem 0.85rem; border-radius: 6px; border: 1px solid var(--border-color);
+    }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.55rem 1.1rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.18s ease;
+      font-size: 0.85rem;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+    button.btn-outline:hover { background: var(--border-color); }
+
+    main { max-width: 1420px; margin: 1.75rem auto; padding: 0 1.5rem; }
+
+    .login-box {
+      max-width: 460px;
+      margin: 6rem auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-top: 3px solid var(--accent);
+      border-radius: 12px;
+      padding: 2.5rem;
+      text-align: center;
+    }
+    .login-box h2 { margin-bottom: 0.75rem; font-size: 1.35rem; }
+    .login-box p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.75rem; line-height: 1.55; }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      padding: 0.55rem 1.1rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 0.35rem; color: #fff; }
+    .card p.sub { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1.25rem; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+    .form-group { margin-bottom: 0.85rem; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+      font-weight: 600;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.58rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.86rem;
+    }
+    .form-group textarea { min-height: 85px; resize: vertical; }
+
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+    }
+    .kpi-card span { font-size: 0.74rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em; }
+    .kpi-card strong { display: block; font-size: 1.55rem; margin-top: 0.25rem; color: #fff; }
+    .kpi-card.done strong { color: #4ade80; }
+    .kpi-card.pend strong { color: #fbbf24; }
+
+    .toolbar {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      background: var(--bg-card);
+      padding: 0.9rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      align-items: center;
+    }
+    .toolbar select, .toolbar input {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      min-width: 165px;
+    }
+    .toolbar input { flex: 1; min-width: 220px; }
+
+    .table-wrapper {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.85rem; vertical-align: middle; }
+    th {
+      background: #0f171e;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+    }
+    tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+    .badge {
+      padding: 0.24rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      display: inline-block;
+      white-space: nowrap;
+    }
+    .badge-freq { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); }
+    .badge-done { background: rgba(0, 155, 58, 0.2); color: #4ade80; border: 1px solid rgba(0, 155, 58, 0.4); }
+    .badge-pend { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+
+    #statusBanner {
+      padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.86rem; display: none;
+    }
+    .info { background: rgba(56, 189, 248, 0.12); border: 1px solid #0284c7; color: #bae6fd; }
+    .error { background: rgba(239, 68, 68, 0.14); border: 1px solid #dc2626; color: #fecaca; }
+    .success { background: rgba(0, 155, 58, 0.16); border: 1px solid #009b3a; color: #bbf7d0; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>Planejamento da Safra • Gente & Gestão</h1>
+        <span>Gestão de Metas Macro via Power Automate (Token Microsoft Entra ID)</span>
+      </div>
+    </div>
+    <div class="user-controls">
+      <span id="tokenStatusTag" class="user-badge hidden">🔐 Token Ativo</span>
+      <span id="userDisplay" class="user-badge hidden"></span>
+      <button id="btnLogin" onclick="signIn()">Entrar com Microsoft</button>
+      <button id="btnLogout" class="btn-outline hidden" onclick="signOut()">Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="statusBanner"></div>
+
+    <!-- Tela de Login -->
+    <section id="loginView" class="login-box">
+      <h2>Acesso Corporativo</h2>
+      <p>Autentique-se com sua conta Microsoft 365 do tenant corporativo para gerar o token de acesso e cadastrar/consultar Metas Macro na API do Power Automate.</p>
+      <button onclick="signIn()">Autenticar com Microsoft</button>
+    </section>
+
+    <!-- Aplicação Principal -->
+    <section id="appView" class="hidden">
+      <div class="tabs">
+        <button id="tabBtnCadastro" class="tab-btn active" onclick="switchTab('cadastro')">Cadastro de Metas Macro</button>
+        <button id="tabBtnCiclos" class="tab-btn" onclick="switchTab('ciclos')">Ciclos & Apontamentos</button>
+      </div>
+
+      <!-- ABA 1: CADASTRO DE METAS MACRO -->
+      <section id="tabCadastro">
+        <div class="card">
+          <h2>Nova Meta Macro</h2>
+          <p class="sub">Preencha os campos do planejamento. O envio só ocorre após validação de sessão e anexo do Bearer Token da conta Microsoft.</p>
+
+          <form id="metaMacroForm" onsubmit="submitMetaMacro(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="inpSafra">Safra *</label>
+                <input type="text" id="inpSafra" placeholder="Ex.: Safra 2026/2027" required />
+              </div>
+
+              <div class="form-group">
+                <label for="inpArea">Área *</label>
+                <input type="text" id="inpArea" placeholder="Ex.: Gente & Gestão" required />
+              </div>
+
+              <div class="form-group">
+                <label for="inpSubArea">SubÁrea</label>
+                <input type="text" id="inpSubArea" placeholder="Ex.: Administração de Pessoal" />
+              </div>
+
+              <div class="form-group">
+                <label for="inpIdAcao">ID Acao *</label>
+                <input type="text" id="inpIdAcao" placeholder="Ex.: ACT-001" required />
+              </div>
+
+              <div class="form-group full">
+                <label for="inpAcaoMacro">Ações Macro *</label>
+                <textarea id="inpAcaoMacro" placeholder="Descreva a meta / ação macro planejada..." required></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="inpPrazoFreq">Prazo para Realização / Frequência *</label>
+                <select id="inpPrazoFreq" required>
+                  <option value="Mensal">Mensal</option>
+                  <option value="Bimestral">Bimestral</option>
+                  <option value="Trimestral">Trimestral</option>
+                  <option value="Semestral">Semestral</option>
+                  <option value="Anual">Anual</option>
+                  <option value="Única">Única</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="inpDataInicio">Data de Início *</label>
+                <input type="date" id="inpDataInicio" required />
+              </div>
+
+              <div class="form-group">
+                <label for="inpDataFim">Data de Encerramento *</label>
+                <input type="date" id="inpDataFim" required />
+              </div>
+
+              <div class="form-group">
+                <label for="inpResponsavel">Responsável *</label>
+                <input type="text" id="inpResponsavel" placeholder="Nome ou e-mail do responsável" required />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-outline" onclick="clearMetaForm()">Limpar Campos</button>
+              <button type="submit" id="btnEnviarApi">Enviar Meta Macro para API</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Metas Macro Enviadas Nesta Sessão</h2>
+          <p class="sub">Histórico local das metas enviadas ao Power Automate durante a sessão atual.</p>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID Acao</th>
+                  <th>Safra / Área</th>
+                  <th>Ações Macro</th>
+                  <th>Frequência</th>
+                  <th>Início - Fim</th>
+                  <th>Responsável</th>
+                  <th>Retorno API</th>
+                </tr>
+              </thead>
+              <tbody id="sentMetasBody">
+                <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1.5rem;">Nenhuma meta macro enviada nesta sessão ainda.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: CICLOS & APONTAMENTOS -->
+      <section id="tabCiclos" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span>Ciclos Planejados</span>
+            <strong id="kpiTotal">0</strong>
+          </div>
+          <div class="kpi-card done">
+            <span>Realizados</span>
+            <strong id="kpiDone">0</strong>
+          </div>
+          <div class="kpi-card pend">
+            <span>Pendentes</span>
+            <strong id="kpiPend">0</strong>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <select id="filterSafra" onchange="renderCiclosTable()">
+            <option value="">Todas as Safras</option>
+          </select>
+          <select id="filterArea" onchange="renderCiclosTable()">
+            <option value="">Todas as Áreas</option>
+          </select>
+          <select id="filterFreq" onchange="renderCiclosTable()">
+            <option value="">Todas as Frequências</option>
+          </select>
+          <input type="text" id="filterSearch" placeholder="Buscar por ID, ação macro ou responsável..." oninput="renderCiclosTable()" />
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Ciclo</th>
+                <th>Safra / Área</th>
+                <th>ID / Ação Macro</th>
+                <th>Prazo / Freq.</th>
+                <th>Responsável</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ciclosBody">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:2rem;">Cadastre ou carregue metas macro para visualizar os ciclos.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const CONFIG = {
+      clientId: "92b0526e-e8f0-4cca-a711-b557e5c15fbc",
+      tenantId: "ca4b9034-c4ac-4ca2-b97e-1e57700b0d20",
+
+      // Cole aqui a URL do gatilho HTTP do Power Automate para cadastro de Metas Macro
+      powerAutomateApiUrl: "",
+
+      // Escopo de API exposto ou Microsoft Graph para emissão do token no tenant
+      // Ex.: ["api://<clientId-da-api>/Acesso.Escrita"] ou ["openid", "profile", "User.Read"]
+      scopes: ["openid", "profile", "offline_access", "User.Read"],
+      redirectUri: window.location.origin + window.location.pathname
+    };
+
+    let msalInstance = null;
+    let msalInitPromise = null;
+    let msalInitialized = false;
+    let currentUser = null;
+    let sentMetas = [];
+    let generatedCycles = [];
+
+    function initMsal() {
+      if (msalInitPromise) return msalInitPromise;
+
+      msalInitPromise = (async () => {
+        await window.msalReadyPromise;
+
+        msalInstance = new window.msal.PublicClientApplication({
+          auth: {
+            clientId: CONFIG.clientId,
+            authority: `https://login.microsoftonline.com/${CONFIG.tenantId}`,
+            redirectUri: CONFIG.redirectUri
+          },
+          cache: {
+            cacheLocation: "localStorage",
+            storeAuthStateInCookie: false
+          }
+        });
+
+        await msalInstance.initialize();
+        msalInitialized = true;
+
+        const accounts = msalInstance.getAllAccounts();
+        if (accounts.length > 0 && accounts[0].tenantId === CONFIG.tenantId) {
+          currentUser = accounts[0];
+          await onAuthenticated();
+        }
+      })().catch(err => {
+        msalInitPromise = null;
+        showBanner("Erro ao inicializar MSAL: " + err.message, "error");
+        throw err;
+      });
+
+      return msalInitPromise;
+    }
+
+    async function ensureMsalReady() {
+      await initMsal();
+      if (msalInstance && !msalInitialized) {
+        await msalInstance.initialize();
+        msalInitialized = true;
+      }
+      if (!msalInstance) throw new Error("Instância MSAL indisponível.");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initMsal().catch(() => {});
+    });
+
+    async function signIn() {
+      try {
+        await ensureMsalReady();
+        const resp = await msalInstance.loginPopup({
+          scopes: CONFIG.scopes,
+          authority: `https://login.microsoftonline.com/${CONFIG.tenantId}`
+        });
+
+        if (resp.account?.tenantId && resp.account.tenantId !== CONFIG.tenantId) {
+          throw new Error("Conta fora do tenant corporativo autorizado.");
+        }
+
+        currentUser = resp.account;
+        await onAuthenticated();
+      } catch (err) {
+        showBanner("Falha no login Microsoft: " + (err?.message || String(err)), "error");
+      }
+    }
+
+    async function signOut() {
+      try {
+        await ensureMsalReady();
+        await msalInstance.logoutPopup();
+      } catch (err) {
+        showBanner("Erro ao sair: " + (err?.message || String(err)), "error");
+      }
+    }
+
+    async function onAuthenticated() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("btnLogin").classList.add("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+
+      const userBadge = document.getElementById("userDisplay");
+      userBadge.textContent = currentUser.username;
+      userBadge.classList.remove("hidden");
+
+      const tokenTag = document.getElementById("tokenStatusTag");
+      tokenTag.classList.remove("hidden");
+      hideBanner();
+    }
+
+    async function getRequiredMicrosoftToken() {
+      await ensureMsalReady();
+      if (!currentUser || currentUser.tenantId !== CONFIG.tenantId) {
+        throw new Error("Sessão inválida ou fora do tenant autorizado. Faça login novamente.");
+      }
+
+      try {
+        const silentResp = await msalInstance.acquireTokenSilent({
+          scopes: CONFIG.scopes,
+          account: currentUser
+        });
+        if (!silentResp || !silentResp.accessToken) {
+          throw new Error("Token Microsoft vazio.");
+        }
+        return silentResp.accessToken;
+      } catch {
+        const popupResp = await msalInstance.acquireTokenPopup({
+          scopes: CONFIG.scopes,
+          account: currentUser
+        });
+        if (!popupResp || !popupResp.accessToken) {
+          throw new Error("Não foi possível obter o token Microsoft.");
+        }
+        return popupResp.accessToken;
+      }
+    }
+
+    function switchTab(tab) {
+      const isCadastro = tab === "cadastro";
+      document.getElementById("tabCadastro").classList.toggle("hidden", !isCadastro);
+      document.getElementById("tabCiclos").classList.toggle("hidden", isCadastro);
+      document.getElementById("tabBtnCadastro").classList.toggle("active", isCadastro);
+      document.getElementById("tabBtnCiclos").classList.toggle("active", !isCadastro);
+    }
+
+    async function submitMetaMacro(event) {
+      event.preventDefault();
+
+      if (!CONFIG.powerAutomateApiUrl || !CONFIG.powerAutomateApiUrl.trim()) {
+        showBanner("Configure a URL da API do Power Automate em CONFIG.powerAutomateApiUrl antes de enviar.", "error");
+        return;
+      }
+
+      const payload = {
+        safra: document.getElementById("inpSafra").value.trim(),
+        area: document.getElementById("inpArea").value.trim(),
+        subArea: document.getElementById("inpSubArea").value.trim(),
+        idAcao: document.getElementById("inpIdAcao").value.trim(),
+        acaoMacro: document.getElementById("inpAcaoMacro").value.trim(),
+        prazoFreq: document.getElementById("inpPrazoFreq").value,
+        dataInicio: document.getElementById("inpDataInicio").value,
+        dataFim: document.getElementById("inpDataFim").value,
+        responsavel: document.getElementById("inpResponsavel").value.trim(),
+        solicitadoPor: currentUser?.username || "",
+        tenantId: CONFIG.tenantId,
+        dataEnvio: new Date().toISOString()
+      };
+
+      const btn = document.getElementById("btnEnviarApi");
+      btn.disabled = true;
+      btn.textContent = "Validando Token & Enviando...";
+
+      try {
+        // Exige token válido gerado via login Microsoft no tenant configurado
+        const accessToken = await getRequiredMicrosoftToken();
+
+        const response = await fetch(CONFIG.powerAutomateApiUrl.trim(), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${accessToken}`,
+            "x-tenant-id": CONFIG.tenantId,
+            "x-user-upn": currentUser.username
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const errText = await response.text().catch(() => "");
+          throw new Error(`API retornou HTTP ${response.status}${errText ? ": " + errText : ""}`);
+        }
+
+        const apiResultText = await response.text().catch(() => "OK");
+        sentMetas.unshift({ ...payload, apiStatus: `HTTP ${response.status} (${apiResultText || "OK"})` });
+        rebuildCyclesFromMetas();
+        renderSentMetasTable();
+        renderCiclosTable();
+        clearMetaForm();
+        showBanner("Meta macro enviada com sucesso via token Microsoft!", "success");
+      } catch (err) {
+        showBanner("Bloqueio ou falha no envio para a API: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Enviar Meta Macro para API";
+      }
+    }
+
+    function clearMetaForm() {
+      document.getElementById("metaMacroForm").reset();
+    }
+
+    function renderSentMetasTable() {
+      const tbody = document.getElementById("sentMetasBody");
+      if (sentMetas.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1.5rem;">Nenhuma meta macro enviada nesta sessão ainda.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sentMetas.map(m => `
+        <tr>
+          <td><strong>${escapeHtml(m.idAcao)}</strong></td>
+          <td>${escapeHtml(m.safra)}<br><small style="color:var(--text-muted)">${escapeHtml(m.area)}${m.subArea ? " • " + escapeHtml(m.subArea) : ""}</small></td>
+          <td>${escapeHtml(m.acaoMacro)}</td>
+          <td><span class="badge badge-freq">${escapeHtml(m.prazoFreq)}</span></td>
+          <td>${escapeHtml(formatDateBR(m.dataInicio))} → ${escapeHtml(formatDateBR(m.dataFim))}</td>
+          <td>${escapeHtml(m.responsavel)}</td>
+          <td><span class="badge badge-done">${escapeHtml(m.apiStatus)}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function expandCycles(startStr, endStr, freqRaw) {
+      const [sy, sm, sd] = startStr.split("-").map(Number);
+      const [ey, em, ed] = endStr.split("-").map(Number);
+      const startDate = new Date(sy, (sm || 1) - 1, sd || 1);
+      const endDate = new Date(ey, (em || 1) - 1, ed || 1);
+      const f = String(freqRaw || "").toLowerCase();
+
+      if (f.includes("unica") || f.includes("única")) {
+        const mm = String(startDate.getMonth() + 1).padStart(2, "0");
+        return [{ label: `Única (${mm}/${startDate.getFullYear()})`, sortDate: `${startDate.getFullYear()}-${mm}-01` }];
+      }
+
+      let stepMonths = 1;
+      if (f.includes("bimestr")) stepMonths = 2;
+      else if (f.includes("trimestr")) stepMonths = 3;
+      else if (f.includes("semestr")) stepMonths = 6;
+      else if (f.includes("anual")) stepMonths = 12;
+
+      const cycles = [];
+      let cursor = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+      const limit = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+
+      while (cursor <= limit) {
+        const y = cursor.getFullYear();
+        const m = cursor.getMonth() + 1;
+        const mm = String(m).padStart(2, "0");
+        let label = `${mm}/${y}`;
+
+        if (stepMonths === 2) label = `${Math.ceil(m / 2)}º Bim/${y}`;
+        else if (stepMonths === 3) label = `${Math.ceil(m / 3)}º Trim/${y}`;
+        else if (stepMonths === 6) label = `${m <= 6 ? 1 : 2}º Sem/${y}`;
+        else if (stepMonths === 12) label = `Ano ${y}`;
+
+        cycles.push({ label, sortDate: `${y}-${mm}-01` });
+        cursor.setMonth(cursor.getMonth() + stepMonths);
+      }
+      return cycles;
+    }
+
+    function rebuildCyclesFromMetas() {
+      generatedCycles = [];
+      const safras = new Set();
+      const areas = new Set();
+      const freqs = new Set();
+
+      sentMetas.forEach(m => {
+        if (!m.dataInicio || !m.dataFim) return;
+        if (m.safra) safras.add(m.safra);
+        if (m.area) areas.add(m.area);
+        if (m.prazoFreq) freqs.add(m.prazoFreq);
+
+        expandCycles(m.dataInicio, m.dataFim, m.prazoFreq).forEach(cyc => {
+          generatedCycles.push({
+            cycleLabel: cyc.label,
+            sortDate: cyc.sortDate,
+            safra: m.safra,
+            area: m.area,
+            subArea: m.subArea,
+            idAcao: m.idAcao,
+            acaoMacro: m.acaoMacro,
+            prazoFreq: m.prazoFreq,
+            responsavel: m.responsavel,
+            status: "Pendente"
+          });
+        });
+      });
+
+      generatedCycles.sort((a, b) => a.sortDate.localeCompare(b.sortDate));
+
+      document.getElementById("kpiTotal").textContent = generatedCycles.length;
+      document.getElementById("kpiDone").textContent = generatedCycles.filter(x => x.status === "Realizado").length;
+      document.getElementById("kpiPend").textContent = generatedCycles.filter(x => x.status !== "Realizado").length;
+
+      populateSelect("filterSafra", safras, "Todas as Safras");
+      populateSelect("filterArea", areas, "Todas as Áreas");
+      populateSelect("filterFreq", freqs, "Todas as Frequências");
+    }
+
+    function populateSelect(id, setObj, defaultLabel) {
+      const sel = document.getElementById(id);
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">${defaultLabel}</option>`;
+      Array.from(setObj).sort().forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        sel.appendChild(opt);
+      });
+      sel.value = prev;
+    }
+
+    function renderCiclosTable() {
+      const fSafra = document.getElementById("filterSafra").value;
+      const fArea = document.getElementById("filterArea").value;
+      const fFreq = document.getElementById("filterFreq").value;
+      const fSearch = document.getElementById("filterSearch").value.toLowerCase();
+
+      const list = generatedCycles.filter(item => {
+        if (fSafra && item.safra !== fSafra) return false;
+        if (fArea && item.area !== fArea) return false;
+        if (fFreq && item.prazoFreq !== fFreq) return false;
+        if (fSearch) {
+          const hay = `${item.cycleLabel} ${item.idAcao} ${item.acaoMacro} ${item.responsavel}`.toLowerCase();
+          if (!hay.includes(fSearch)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("ciclosBody");
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:2rem;">Nenhum ciclo gerado ainda.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => `
+        <tr>
+          <td><strong>${escapeHtml(item.cycleLabel)}</strong></td>
+          <td>${escapeHtml(item.safra)}<br><small style="color:var(--text-muted)">${escapeHtml(item.area)}</small></td>
+          <td><strong>${escapeHtml(item.idAcao)}</strong><br><small>${escapeHtml(item.acaoMacro)}</small></td>
+          <td><span class="badge badge-freq">${escapeHtml(item.prazoFreq)}</span></td>
+          <td>${escapeHtml(item.responsavel)}</td>
+          <td><span class="badge badge-pend">${escapeHtml(item.status)}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function formatDateBR(iso) {
+      if (!iso || !iso.includes("-")) return iso || "";
+      const [y, m, d] = iso.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function showBanner(msg, type) {
+      const el = document.getElementById("statusBanner");
+      el.textContent = msg;
+      el.className = type;
+      el.style.display = "block";
+    }
+
+    function hideBanner() {
+      document.getElementById("statusBanner").style.display = "none";
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[m]));
+    }
+  </script>
+</body>
+</html>
