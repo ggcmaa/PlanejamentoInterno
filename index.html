@@ -150,7 +150,24 @@
       border-radius: 6px;
       font-size: 0.86rem;
     }
+    .form-group input[readonly] {
+      color: #4ade80;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
     .form-group textarea { min-height: 85px; resize: vertical; }
+
+    .id-field-row {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+    }
+    .id-field-row input { flex: 1; }
+    .id-field-row button {
+      padding: 0.55rem 0.75rem;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
 
     .form-actions {
       display: flex;
@@ -277,32 +294,35 @@
       <section id="tabCadastro">
         <div class="card">
           <h2>Nova Meta Macro</h2>
-          <p class="sub">Preencha os campos do planejamento. O envio só ocorre após validação de sessão e anexo do Bearer Token da conta Microsoft.</p>
+          <p class="sub">O ID da Ação é gerado automaticamente no padrão <strong>Safra_área_Usuário_DataHora</strong>. O envio exige token ativo da conta Microsoft.</p>
 
           <form id="metaMacroForm" onsubmit="submitMetaMacro(event)">
             <div class="form-grid">
               <div class="form-group">
                 <label for="inpSafra">Safra *</label>
-                <select id="inpSafra" required>
+                <select id="inpSafra" required onchange="onScopeChange()">
                   <option value="">Selecione a Safra...</option>
                 </select>
               </div>
 
               <div class="form-group">
                 <label for="inpArea">Área *</label>
-                <select id="inpArea" required>
+                <select id="inpArea" required onchange="onScopeChange()">
                   <option value="">Selecione a Área...</option>
                 </select>
               </div>
 
               <div class="form-group">
                 <label for="inpSubArea">SubÁrea</label>
-                <input type="text" id="inpSubArea" placeholder="Ex.: Administração de Pessoal" />
+                <input type="text" id="inpSubArea" placeholder="Ex.: Folha, Benefícios, Atração..." />
               </div>
 
               <div class="form-group">
-                <label for="inpIdAcao">ID Acao *</label>
-                <input type="text" id="inpIdAcao" placeholder="Ex.: ACT-001" required />
+                <label for="inpIdAcao">ID Acao (Safra_área_Usuário_DataHora) *</label>
+                <div class="id-field-row">
+                  <input type="text" id="inpIdAcao" readonly required placeholder="Selecione Safra e Área..." />
+                  <button type="button" class="btn-outline" onclick="regenerateActionId()" title="Atualizar DataHora do ID">↻</button>
+                </div>
               </div>
 
               <div class="form-group full">
@@ -457,11 +477,59 @@
     let sentMetas = [];
     let generatedCycles = [];
 
+    function sanitizeSegment(str, fallback = "NA") {
+      const cleaned = String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^A-Za-z0-9-]+/g, "-")
+        .replace(/-{2,}/g, "-")
+        .replace(/^-|-$/g, "");
+      return cleaned || fallback;
+    }
+
+    function getUsuarioSegment() {
+      const rawUser = currentUser?.username || currentUser?.name || "usuario";
+      const prefix = String(rawUser).split("@")[0];
+      return sanitizeSegment(prefix, "usuario");
+    }
+
+    function getDataHoraSegment(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      const hh = String(dateObj.getHours()).padStart(2, "0");
+      const mm = String(dateObj.getMinutes()).padStart(2, "0");
+      const ss = String(dateObj.getSeconds()).padStart(2, "0");
+      return `${y}${m}${d}${hh}${mm}${ss}`;
+    }
+
+    function buildActionId(safra, area, dateObj = new Date()) {
+      if (!safra || !area) return "";
+      const safraSeg = sanitizeSegment(safra, "Safra");
+      const areaSeg = sanitizeSegment(area, "Area");
+      const userSeg = getUsuarioSegment();
+      const dtHoraSeg = getDataHoraSegment(dateObj);
+      return `${safraSeg}_${areaSeg}_${userSeg}_${dtHoraSeg}`;
+    }
+
+    function regenerateActionId(dateObj = new Date()) {
+      const safra = document.getElementById("inpSafra").value;
+      const area = document.getElementById("inpArea").value;
+      const input = document.getElementById("inpIdAcao");
+      input.value = buildActionId(safra, area, dateObj);
+    }
+
+    function onScopeChange() {
+      regenerateActionId();
+    }
+
     function populateBaseDropdowns() {
       populateSelect("inpSafra", CONFIG.safras, "Selecione a Safra...", false);
       populateSelect("inpArea", CONFIG.areas, "Selecione a Área...", false);
       populateSelect("filterSafra", CONFIG.safras, "Todas as Safras", false);
       populateSelect("filterArea", CONFIG.areas, "Todas as Áreas", false);
+
+      document.getElementById("inpSafra").value = CONFIG.safras[0];
     }
 
     function initMsal() {
@@ -553,6 +621,8 @@
 
       const tokenTag = document.getElementById("tokenStatusTag");
       tokenTag.classList.remove("hidden");
+
+      regenerateActionId();
       hideBanner();
     }
 
@@ -599,11 +669,17 @@
         return;
       }
 
+      const now = new Date();
+      const safra = document.getElementById("inpSafra").value;
+      const area = document.getElementById("inpArea").value;
+      const idAcao = buildActionId(safra, area, now);
+      document.getElementById("inpIdAcao").value = idAcao;
+
       const payload = {
-        safra: document.getElementById("inpSafra").value,
-        area: document.getElementById("inpArea").value,
+        safra,
+        area,
         subArea: document.getElementById("inpSubArea").value.trim(),
-        idAcao: document.getElementById("inpIdAcao").value.trim(),
+        idAcao,
         acaoMacro: document.getElementById("inpAcaoMacro").value.trim(),
         prazoFreq: document.getElementById("inpPrazoFreq").value,
         dataInicio: document.getElementById("inpDataInicio").value,
@@ -611,7 +687,7 @@
         responsavel: document.getElementById("inpResponsavel").value.trim(),
         solicitadoPor: currentUser?.username || "",
         tenantId: CONFIG.tenantId,
-        dataEnvio: new Date().toISOString()
+        dataEnvio: now.toISOString()
       };
 
       const btn = document.getElementById("btnEnviarApi");
@@ -642,8 +718,9 @@
         rebuildCyclesFromMetas();
         renderSentMetasTable();
         renderCiclosTable();
-        clearMetaForm();
-        showBanner("Meta macro enviada com sucesso via token Microsoft!", "success");
+
+        clearMetaForm(true);
+        showBanner(`Meta macro ${idAcao} enviada com sucesso via token Microsoft!`, "success");
       } catch (err) {
         showBanner("Bloqueio ou falha no envio para a API: " + err.message, "error");
       } finally {
@@ -652,8 +729,20 @@
       }
     }
 
-    function clearMetaForm() {
+    function clearMetaForm(keepSafraAndArea = false) {
+      const prevSafra = document.getElementById("inpSafra").value;
+      const prevArea = document.getElementById("inpArea").value;
+
       document.getElementById("metaMacroForm").reset();
+
+      if (keepSafraAndArea) {
+        document.getElementById("inpSafra").value = prevSafra;
+        document.getElementById("inpArea").value = prevArea;
+        regenerateActionId();
+      } else {
+        document.getElementById("inpSafra").value = CONFIG.safras[0];
+        document.getElementById("inpIdAcao").value = "";
+      }
     }
 
     function renderSentMetasTable() {
