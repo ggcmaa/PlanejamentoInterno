@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Planejamento da Safra • Gestão & Metas Macro</title>
+  <title>Planejamento da Safra • Gestão & Metas Macro (Excel / Graph)</title>
   <script>
     window.msalReadyPromise = new Promise((resolve, reject) => {
       const cdns = [
@@ -37,7 +37,6 @@
       --accent-hover: #007d2f;
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
-      --danger: #ef4444;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
@@ -139,11 +138,7 @@
       border-bottom: 1px solid var(--border-color);
     }
 
-    .actions-list {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-    }
+    .actions-list { display: flex; flex-direction: column; gap: 1rem; }
 
     .action-item-card {
       background: var(--bg-primary);
@@ -226,8 +221,6 @@
     }
     .kpi-card span { font-size: 0.74rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em; }
     .kpi-card strong { display: block; font-size: 1.55rem; margin-top: 0.25rem; color: #fff; }
-    .kpi-card.done strong { color: #4ade80; }
-    .kpi-card.pend strong { color: #fbbf24; }
 
     .toolbar {
       display: flex;
@@ -279,10 +272,9 @@
     }
     .badge-freq { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); }
     .badge-done { background: rgba(0, 155, 58, 0.2); color: #4ade80; border: 1px solid rgba(0, 155, 58, 0.4); }
-    .badge-pend { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
 
     #statusBanner {
-      padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.86rem; display: none;
+      padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.86rem; display: none; white-space: pre-line;
     }
     .info { background: rgba(56, 189, 248, 0.12); border: 1px solid #0284c7; color: #bae6fd; }
     .error { background: rgba(239, 68, 68, 0.14); border: 1px solid #dc2626; color: #fecaca; }
@@ -297,11 +289,11 @@
       <div class="brand-dot"></div>
       <div>
         <h1>Planejamento da Safra • Gente & Gestão</h1>
-        <span>Gestão de Metas Macro via Power Automate (Token Microsoft Entra ID)</span>
+        <span>Planilha Excel via Microsoft Graph API (Token Microsoft Entra ID)</span>
       </div>
     </div>
     <div class="user-controls">
-      <span id="tokenStatusTag" class="user-badge hidden">🔐 Token Ativo</span>
+      <span id="workbookTag" class="user-badge hidden"></span>
       <span id="userDisplay" class="user-badge hidden"></span>
       <button id="btnLogin" onclick="signIn()">Entrar com Microsoft</button>
       <button id="btnLogout" class="btn-outline hidden" onclick="signOut()">Sair</button>
@@ -314,7 +306,7 @@
     <!-- Tela de Login -->
     <section id="loginView" class="login-box">
       <h2>Acesso Corporativo</h2>
-      <p>Autentique-se com sua conta Microsoft 365 do tenant corporativo para gerar o token de acesso e cadastrar/consultar Metas Macro na API do Power Automate.</p>
+      <p>Entre com sua conta Microsoft 365 para autenticar via Entra ID e ler/gravar metas macro diretamente na planilha Excel no SharePoint/OneDrive via Microsoft Graph.</p>
       <button onclick="signIn()">Autenticar com Microsoft</button>
     </section>
 
@@ -322,14 +314,14 @@
     <section id="appView" class="hidden">
       <div class="tabs">
         <button id="tabBtnCadastro" class="tab-btn active" onclick="switchTab('cadastro')">Cadastro de Metas Macro</button>
-        <button id="tabBtnCiclos" class="tab-btn" onclick="switchTab('ciclos')">Ciclos & Apontamentos</button>
+        <button id="tabBtnPlanilha" class="tab-btn" onclick="switchTab('planilha')">Registros na Planilha</button>
       </div>
 
-      <!-- ABA 1: CADASTRO DE METAS MACRO -->
+      <!-- ABA 1: CADASTRO EM LOTE -->
       <section id="tabCadastro">
         <div class="card">
-          <h2>Cadastro de Metas Macro em Lote</h2>
-          <p class="sub">Adicione quantas ações precisar no mesmo envio. Cada ação recebe automaticamente um código sequencial (001, 002, 003...) e o responsável é o usuário logado.</p>
+          <h2>Cadastro de Metas Macro (Excel via Graph)</h2>
+          <p class="sub">Adicione quantas ações precisar no lote. Cada ação recebe o ID sequencial <strong>Safra_área_Usuário_DataHora_NNN</strong> e o responsável é o usuário logado.</p>
 
           <form id="metaMacroForm" onsubmit="submitMetaMacroBatch(event)">
             <div class="batch-header-grid">
@@ -359,80 +351,47 @@
               <button type="button" class="btn-outline" onclick="addActionRow()">+ Adicionar Ação</button>
               <div class="right-actions">
                 <button type="button" class="btn-outline" onclick="resetBatchForm()">Limpar Lote</button>
-                <button type="submit" id="btnEnviarApi">Enviar Lote para API</button>
+                <button type="submit" id="btnSalvarExcel">Salvar Lote na Planilha</button>
               </div>
             </div>
           </form>
         </div>
-
-        <div class="card">
-          <h2>Metas Macro Enviadas Nesta Sessão</h2>
-          <p class="sub">Histórico local das metas enviadas ao Power Automate durante a sessão atual.</p>
-          <div class="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID Acao (API)</th>
-                  <th>Safra / Área</th>
-                  <th>Ações Macro</th>
-                  <th>Frequência</th>
-                  <th>Início - Fim</th>
-                  <th>Responsável</th>
-                  <th>Retorno API</th>
-                </tr>
-              </thead>
-              <tbody id="sentMetasBody">
-                <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1.5rem;">Nenhuma meta macro enviada nesta sessão ainda.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
       </section>
 
-      <!-- ABA 2: CICLOS & APONTAMENTOS -->
-      <section id="tabCiclos" class="hidden">
+      <!-- ABA 2: REGISTROS NA PLANILHA -->
+      <section id="tabPlanilha" class="hidden">
         <div class="kpi-grid">
           <div class="kpi-card">
-            <span>Ciclos Planejados</span>
+            <span>Linhas na Planilha</span>
             <strong id="kpiTotal">0</strong>
-          </div>
-          <div class="kpi-card done">
-            <span>Realizados</span>
-            <strong id="kpiDone">0</strong>
-          </div>
-          <div class="kpi-card pend">
-            <span>Pendentes</span>
-            <strong id="kpiPend">0</strong>
           </div>
         </div>
 
         <div class="toolbar">
-          <select id="filterSafra" onchange="renderCiclosTable()">
+          <select id="filterSafra" onchange="renderRowsTable()">
             <option value="">Todas as Safras</option>
           </select>
-          <select id="filterArea" onchange="renderCiclosTable()">
+          <select id="filterArea" onchange="renderRowsTable()">
             <option value="">Todas as Áreas</option>
           </select>
-          <select id="filterFreq" onchange="renderCiclosTable()">
-            <option value="">Todas as Frequências</option>
-          </select>
-          <input type="text" id="filterSearch" placeholder="Buscar por ID, ação macro ou responsável..." oninput="renderCiclosTable()" />
+          <input type="text" id="filterSearch" placeholder="Buscar por ID, ação macro ou responsável..." oninput="renderRowsTable()" />
+          <button class="btn-outline" onclick="loadExcelRows()">↻ Sincronizar</button>
         </div>
 
         <div class="table-wrapper">
           <table>
             <thead>
               <tr>
-                <th>Ciclo</th>
+                <th>ID Acao</th>
                 <th>Safra / Área</th>
-                <th>ID / Ação Macro</th>
-                <th>Prazo / Freq.</th>
+                <th>Ações Macro</th>
+                <th>Frequência</th>
+                <th>Início - Fim</th>
                 <th>Responsável</th>
-                <th>Status</th>
               </tr>
             </thead>
-            <tbody id="ciclosBody">
-              <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:2rem;">Cadastre ou carregue metas macro para visualizar os ciclos.</td></tr>
+            <tbody id="excelRowsBody">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:2rem;">Carregando planilha...</td></tr>
             </tbody>
           </table>
         </div>
@@ -445,8 +404,11 @@
       clientId: "92b0526e-e8f0-4cca-a711-b557e5c15fbc",
       tenantId: "ca4b9034-c4ac-4ca2-b97e-1e57700b0d20",
 
-      // Cole aqui a URL do gatilho HTTP do Power Automate para cadastro de Metas Macro
-      powerAutomateApiUrl: "",
+      // Ajuste conforme o site e caminho da planilha Excel no SharePoint / OneDrive
+      siteHostname: "valedotijuco.sharepoint.com",
+      siteServerRelativePath: "/sites/PBI-RH",
+      workbookPath: "General/Planejamento Safra/Planejamento_Safra.xlsx",
+      tableName: "TabelaPlanejamento",
 
       safras: [
         "2026/2027",
@@ -466,7 +428,7 @@
         "Treinamentos"
       ],
 
-      scopes: ["openid", "profile", "offline_access", "User.Read"],
+      scopes: ["openid", "profile", "offline_access", "Files.ReadWrite.All", "Sites.Read.All"],
       redirectUri: window.location.origin + window.location.pathname
     };
 
@@ -474,10 +436,11 @@
     let msalInitPromise = null;
     let msalInitialized = false;
     let currentUser = null;
+    let driveItemInfo = null;
+    let tableColumns = [];
+    let sheetRows = [];
     let actionRowCounter = 0;
     let batchTimestamp = new Date();
-    let sentMetas = [];
-    let generatedCycles = [];
 
     function sanitizeSegment(str, fallback = "NA") {
       const cleaned = String(str || "")
@@ -491,8 +454,7 @@
 
     function getUsuarioSegment() {
       const rawUser = currentUser?.username || currentUser?.name || "usuario";
-      const prefix = String(rawUser).split("@")[0];
-      return sanitizeSegment(prefix, "usuario");
+      return sanitizeSegment(String(rawUser).split("@")[0], "usuario");
     }
 
     function getDataHoraSegment(dateObj = new Date()) {
@@ -522,7 +484,6 @@
       const card = document.createElement("div");
       card.className = "action-item-card";
       card.id = rowId;
-      card.dataset.rowNum = String(actionRowCounter);
 
       card.innerHTML = `
         <div class="action-item-top">
@@ -561,14 +522,9 @@
     }
 
     function removeActionRow(rowId) {
-      const container = document.getElementById("actionsContainer");
-      const cards = container.querySelectorAll(".action-item-card");
-      if (cards.length <= 1) {
-        showBanner("É necessário manter ao menos 1 ação no lote.", "info");
-        return;
-      }
-      const target = document.getElementById(rowId);
-      if (target) target.remove();
+      const cards = document.querySelectorAll("#actionsContainer .action-item-card");
+      if (cards.length <= 1) return;
+      document.getElementById(rowId)?.remove();
       refreshActionIdsPreview();
     }
 
@@ -581,9 +537,7 @@
         const seq = idx + 1;
         const badge = card.querySelector('[data-role="idPreview"]');
         const removeBtn = card.querySelector(".btn-danger");
-        if (removeBtn) {
-          removeBtn.classList.toggle("hidden", cards.length === 1);
-        }
+        if (removeBtn) removeBtn.classList.toggle("hidden", cards.length === 1);
         if (badge) {
           badge.textContent = safra && area
             ? `ID: ${buildSequentialActionId(safra, area, seq, dateObj)}`
@@ -595,11 +549,9 @@
     function resetBatchForm() {
       const prevSafra = document.getElementById("inpSafra").value || CONFIG.safras[0];
       const prevArea = document.getElementById("inpArea").value || "";
-
       document.getElementById("inpSafra").value = prevSafra;
       document.getElementById("inpArea").value = prevArea;
       document.getElementById("inpSubArea").value = "";
-
       batchTimestamp = new Date();
       actionRowCounter = 0;
       document.getElementById("actionsContainer").innerHTML = "";
@@ -611,16 +563,23 @@
       populateSelect("inpArea", CONFIG.areas, "Selecione a Área...", false);
       populateSelect("filterSafra", CONFIG.safras, "Todas as Safras", false);
       populateSelect("filterArea", CONFIG.areas, "Todas as Áreas", false);
-
       document.getElementById("inpSafra").value = CONFIG.safras[0];
       resetBatchForm();
+    }
+
+    function withTimeout(promise, ms, message) {
+      let timer;
+      const timeoutPromise = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), ms);
+      });
+      return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
     }
 
     function initMsal() {
       if (msalInitPromise) return msalInitPromise;
 
       msalInitPromise = (async () => {
-        await window.msalReadyPromise;
+        await withTimeout(window.msalReadyPromise, 12000, "Tempo limite ao carregar MSAL.");
 
         msalInstance = new window.msal.PublicClientApplication({
           auth: {
@@ -644,7 +603,7 @@
         }
       })().catch(err => {
         msalInitPromise = null;
-        showBanner("Erro ao inicializar MSAL: " + err.message, "error");
+        showBanner("Erro ao inicializar autenticação Microsoft: " + err.message, "error");
         throw err;
       });
 
@@ -668,10 +627,14 @@
     async function signIn() {
       try {
         await ensureMsalReady();
-        const resp = await msalInstance.loginPopup({
-          scopes: CONFIG.scopes,
-          authority: `https://login.microsoftonline.com/${CONFIG.tenantId}`
-        });
+        const resp = await withTimeout(
+          msalInstance.loginPopup({
+            scopes: CONFIG.scopes,
+            authority: `https://login.microsoftonline.com/${CONFIG.tenantId}`
+          }),
+          45000,
+          "Tempo limite na janela de login Microsoft. Verifique bloqueio de popups."
+        );
 
         if (resp.account?.tenantId && resp.account.tenantId !== CONFIG.tenantId) {
           throw new Error("Conta fora do tenant corporativo autorizado.");
@@ -699,59 +662,157 @@
       document.getElementById("btnLogin").classList.add("hidden");
       document.getElementById("btnLogout").classList.remove("hidden");
 
-      const userBadge = document.getElementById("userDisplay");
-      userBadge.textContent = currentUser.username;
-      userBadge.classList.remove("hidden");
-
-      const tokenTag = document.getElementById("tokenStatusTag");
-      tokenTag.classList.remove("hidden");
+      const badge = document.getElementById("userDisplay");
+      badge.textContent = currentUser.username;
+      badge.classList.remove("hidden");
 
       refreshActionIdsPreview();
-      hideBanner();
+      await loadExcelRows();
     }
 
-    async function getRequiredMicrosoftToken() {
+    async function getAccessToken() {
       await ensureMsalReady();
-      if (!currentUser || currentUser.tenantId !== CONFIG.tenantId) {
-        throw new Error("Sessão inválida ou fora do tenant autorizado. Faça login novamente.");
-      }
-
       try {
-        const silentResp = await msalInstance.acquireTokenSilent({
+        const resp = await msalInstance.acquireTokenSilent({
           scopes: CONFIG.scopes,
           account: currentUser
         });
-        if (!silentResp || !silentResp.accessToken) {
-          throw new Error("Token Microsoft vazio.");
-        }
-        return silentResp.accessToken;
+        return resp.accessToken;
       } catch {
-        const popupResp = await msalInstance.acquireTokenPopup({
-          scopes: CONFIG.scopes,
-          account: currentUser
-        });
-        if (!popupResp || !popupResp.accessToken) {
-          throw new Error("Não foi possível obter o token Microsoft.");
-        }
-        return popupResp.accessToken;
+        const resp = await withTimeout(
+          msalInstance.acquireTokenPopup({
+            scopes: CONFIG.scopes,
+            account: currentUser
+          }),
+          45000,
+          "Tempo limite ao obter token Microsoft via popup."
+        );
+        return resp.accessToken;
       }
     }
 
-    function switchTab(tab) {
-      const isCadastro = tab === "cadastro";
-      document.getElementById("tabCadastro").classList.toggle("hidden", !isCadastro);
-      document.getElementById("tabCiclos").classList.toggle("hidden", isCadastro);
-      document.getElementById("tabBtnCadastro").classList.toggle("active", isCadastro);
-      document.getElementById("tabBtnCiclos").classList.toggle("active", !isCadastro);
+    async function graphFetch(url, method = "GET", body = null) {
+      const token = await getAccessToken();
+      const options = {
+        method,
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        }
+      };
+      if (body) options.body = JSON.stringify(body);
+
+      const response = await withTimeout(
+        fetch(url, options),
+        20000,
+        "Tempo limite na chamada ao Microsoft Graph."
+      );
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `Erro HTTP ${response.status}`);
+      }
+      return response.status === 204 ? null : response.json();
+    }
+
+    async function ensureWorkbookResolved() {
+      if (driveItemInfo) return driveItemInfo;
+
+      showBanner("Localizando planilha Excel no SharePoint via Microsoft Graph...", "info");
+      const site = await graphFetch(
+        `https://graph.microsoft.com/v1.0/sites/${CONFIG.siteHostname}:${CONFIG.siteServerRelativePath}`
+      );
+      const encodedPath = CONFIG.workbookPath.split("/").map(encodeURIComponent).join("/");
+      const item = await graphFetch(
+        `https://graph.microsoft.com/v1.0/sites/${site.id}/drive/root:/${encodedPath}`
+      );
+
+      driveItemInfo = {
+        siteId: site.id,
+        itemId: item.id,
+        name: item.name
+      };
+
+      const colsRes = await graphFetch(
+        `https://graph.microsoft.com/v1.0/sites/${site.id}/drive/items/${item.id}/workbook/tables/${encodeURIComponent(CONFIG.tableName)}/columns`
+      );
+      tableColumns = (colsRes.value || []).map(c => c.name);
+
+      const tag = document.getElementById("workbookTag");
+      tag.textContent = `📊 ${item.name} (${CONFIG.tableName})`;
+      tag.classList.remove("hidden");
+
+      return driveItemInfo;
+    }
+
+    function normKey(s) {
+      return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+    }
+
+    function buildRowArrayForTable(record) {
+      return tableColumns.map(colName => {
+        const k = normKey(colName);
+        if (k.includes("idacao") || k === "id") return record.idAcao;
+        if (k.includes("safra")) return record.safra;
+        if (k.includes("subarea")) return record.subArea;
+        if (k.includes("area")) return record.area;
+        if (k.includes("acaomacro") || k.includes("acoesmacro") || k.includes("acao")) return record.acaoMacro;
+        if (k.includes("prazo") || k.includes("frequencia") || k.includes("freq")) return record.prazoFreq;
+        if (k.includes("datainicio") || k.includes("inicio")) return record.dataInicio;
+        if (k.includes("dataencerramento") || k.includes("encerramento") || k.includes("datafim") || k.includes("fim")) return record.dataFim;
+        if (k.includes("responsavel") || k.includes("usuario")) return record.responsavel;
+        return "";
+      });
+    }
+
+    async function loadExcelRows() {
+      try {
+        const info = await ensureWorkbookResolved();
+        const rowsRes = await graphFetch(
+          `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(CONFIG.tableName)}/rows`
+        );
+
+        const rawRows = (rowsRes.value || []).map(r => r.values?.[0] || []);
+        const colIndex = {};
+        tableColumns.forEach((c, idx) => {
+          const k = normKey(c);
+          if (k.includes("idacao") || k === "id") colIndex.idAcao = idx;
+          else if (k.includes("safra")) colIndex.safra = idx;
+          else if (k.includes("subarea")) colIndex.subArea = idx;
+          else if (k.includes("area")) colIndex.area = idx;
+          else if (k.includes("acaomacro") || k.includes("acoesmacro") || k.includes("acao")) colIndex.acaoMacro = idx;
+          else if (k.includes("prazo") || k.includes("frequencia") || k.includes("freq")) colIndex.prazoFreq = idx;
+          else if (k.includes("datainicio") || k.includes("inicio")) colIndex.dataInicio = idx;
+          else if (k.includes("dataencerramento") || k.includes("encerramento") || k.includes("datafim") || k.includes("fim")) colIndex.dataFim = idx;
+          else if (k.includes("responsavel") || k.includes("usuario")) colIndex.responsavel = idx;
+        });
+
+        sheetRows = rawRows
+          .filter(vals => vals.some(v => String(v ?? "").trim() !== ""))
+          .map(vals => ({
+            idAcao: String(vals[colIndex.idAcao] ?? "").trim(),
+            safra: String(vals[colIndex.safra] ?? "").trim(),
+            area: String(vals[colIndex.area] ?? "").trim(),
+            subArea: String(vals[colIndex.subArea] ?? "").trim(),
+            acaoMacro: String(vals[colIndex.acaoMacro] ?? "").trim(),
+            prazoFreq: String(vals[colIndex.prazoFreq] ?? "").trim(),
+            dataInicio: String(vals[colIndex.dataInicio] ?? "").trim(),
+            dataFim: String(vals[colIndex.dataFim] ?? "").trim(),
+            responsavel: String(vals[colIndex.responsavel] ?? "").trim()
+          }));
+
+        document.getElementById("kpiTotal").textContent = sheetRows.length;
+        renderRowsTable();
+        hideBanner();
+      } catch (err) {
+        document.getElementById("excelRowsBody").innerHTML =
+          `<tr><td colspan="6" style="text-align:center; color:#fca5a5; padding:2rem;">${escapeHtml(err.message)}</td></tr>`;
+        showBanner("Erro ao acessar a planilha Excel: " + err.message, "error");
+      }
     }
 
     async function submitMetaMacroBatch(event) {
       event.preventDefault();
-
-      if (!CONFIG.powerAutomateApiUrl || !CONFIG.powerAutomateApiUrl.trim()) {
-        showBanner("Configure a URL da API do Power Automate em CONFIG.powerAutomateApiUrl antes de enviar.", "error");
-        return;
-      }
 
       const now = new Date();
       const safra = document.getElementById("inpSafra").value;
@@ -760,172 +821,82 @@
       const usuarioLogado = currentUser?.username || "";
       const cards = Array.from(document.querySelectorAll("#actionsContainer .action-item-card"));
 
-      const batchItems = cards.map((card, idx) => {
-        const seq = idx + 1;
-        const idAcao = buildSequentialActionId(safra, area, seq, now);
-        return {
-          sequencia: seq,
-          safra,
-          area,
-          subArea,
-          idAcao,
-          acaoMacro: card.querySelector('[data-field="acaoMacro"]').value.trim(),
-          prazoFreq: card.querySelector('[data-field="prazoFreq"]').value,
-          dataInicio: card.querySelector('[data-field="dataInicio"]').value,
-          dataFim: card.querySelector('[data-field="dataFim"]').value,
-          responsavel: usuarioLogado,
-          solicitadoPor: usuarioLogado,
-          tenantId: CONFIG.tenantId,
-          dataEnvio: now.toISOString()
-        };
-      });
-
-      const payload = {
+      const batchItems = cards.map((card, idx) => ({
+        idAcao: buildSequentialActionId(safra, area, idx + 1, now),
         safra,
         area,
         subArea,
-        responsavel: usuarioLogado,
-        solicitadoPor: usuarioLogado,
-        tenantId: CONFIG.tenantId,
-        dataEnvio: now.toISOString(),
-        totalAcoes: batchItems.length,
-        acoes: batchItems
-      };
+        acaoMacro: card.querySelector('[data-field="acaoMacro"]').value.trim(),
+        prazoFreq: card.querySelector('[data-field="prazoFreq"]').value,
+        dataInicio: card.querySelector('[data-field="dataInicio"]').value,
+        dataFim: card.querySelector('[data-field="dataFim"]').value,
+        responsavel: usuarioLogado
+      }));
 
-      const btn = document.getElementById("btnEnviarApi");
+      const btn = document.getElementById("btnSalvarExcel");
       btn.disabled = true;
-      btn.textContent = "Validando Token & Enviando...";
+      btn.textContent = "Gravando na Planilha...";
 
       try {
-        const accessToken = await getRequiredMicrosoftToken();
+        const info = await ensureWorkbookResolved();
+        const rowsToAdd = batchItems.map(buildRowArrayForTable);
 
-        const response = await fetch(CONFIG.powerAutomateApiUrl.trim(), {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${accessToken}`,
-            "x-tenant-id": CONFIG.tenantId,
-            "x-user-upn": usuarioLogado
-          },
-          body: JSON.stringify(payload)
-        });
+        await graphFetch(
+          `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(CONFIG.tableName)}/rows/add`,
+          "POST",
+          { values: rowsToAdd }
+        );
 
-        if (!response.ok) {
-          const errText = await response.text().catch(() => "");
-          throw new Error(`API retornou HTTP ${response.status}${errText ? ": " + errText : ""}`);
-        }
-
-        const apiResultText = await response.text().catch(() => "OK");
-        const statusLabel = `HTTP ${response.status} (${apiResultText || "OK"})`;
-
-        batchItems.slice().reverse().forEach(item => {
-          sentMetas.unshift({ ...item, apiStatus: statusLabel });
-        });
-
-        rebuildCyclesFromMetas();
-        renderSentMetasTable();
-        renderCiclosTable();
         resetBatchForm();
-
-        showBanner(`${batchItems.length} ação(ões) enviada(s) com sucesso via token Microsoft!`, "success");
+        await loadExcelRows();
+        showBanner(`${batchItems.length} ação(ões) gravada(s) na planilha Excel com sucesso!`, "success");
       } catch (err) {
-        showBanner("Bloqueio ou falha no envio para a API: " + err.message, "error");
+        showBanner("Erro ao gravar na planilha Excel: " + err.message, "error");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Enviar Lote para API";
+        btn.textContent = "Salvar Lote na Planilha";
       }
     }
 
-    function renderSentMetasTable() {
-      const tbody = document.getElementById("sentMetasBody");
-      if (sentMetas.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:1.5rem;">Nenhuma meta macro enviada nesta sessão ainda.</td></tr>`;
+    function renderRowsTable() {
+      const fSafra = document.getElementById("filterSafra").value;
+      const fArea = document.getElementById("filterArea").value;
+      const fSearch = document.getElementById("filterSearch").value.toLowerCase();
+
+      const filtered = sheetRows.filter(r => {
+        if (fSafra && r.safra !== fSafra) return false;
+        if (fArea && r.area !== fArea) return false;
+        if (fSearch) {
+          const hay = `${r.idAcao} ${r.safra} ${r.area} ${r.acaoMacro} ${r.responsavel}`.toLowerCase();
+          if (!hay.includes(fSearch)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("excelRowsBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:2rem;">Nenhum registro encontrado.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = sentMetas.map(m => `
+      tbody.innerHTML = filtered.map(r => `
         <tr>
-          <td><strong>${escapeHtml(m.idAcao)}</strong></td>
-          <td>${escapeHtml(m.safra)}<br><small style="color:var(--text-muted)">${escapeHtml(m.area)}${m.subArea ? " • " + escapeHtml(m.subArea) : ""}</small></td>
-          <td>${escapeHtml(m.acaoMacro)}</td>
-          <td><span class="badge badge-freq">${escapeHtml(m.prazoFreq)}</span></td>
-          <td>${escapeHtml(formatDateBR(m.dataInicio))} → ${escapeHtml(formatDateBR(m.dataFim))}</td>
-          <td>${escapeHtml(m.responsavel)}</td>
-          <td><span class="badge badge-done">${escapeHtml(m.apiStatus)}</span></td>
+          <td><strong>${escapeHtml(r.idAcao)}</strong></td>
+          <td>${escapeHtml(r.safra)}<br><small style="color:var(--text-muted)">${escapeHtml(r.area)}${r.subArea ? " • " + escapeHtml(r.subArea) : ""}</small></td>
+          <td>${escapeHtml(r.acaoMacro)}</td>
+          <td><span class="badge badge-freq">${escapeHtml(r.prazoFreq)}</span></td>
+          <td>${escapeHtml(r.dataInicio)} → ${escapeHtml(r.dataFim)}</td>
+          <td>${escapeHtml(r.responsavel)}</td>
         </tr>
       `).join("");
     }
 
-    function expandCycles(startStr, endStr, freqRaw) {
-      const [sy, sm, sd] = startStr.split("-").map(Number);
-      const [ey, em, ed] = endStr.split("-").map(Number);
-      const startDate = new Date(sy, (sm || 1) - 1, sd || 1);
-      const endDate = new Date(ey, (em || 1) - 1, ed || 1);
-      const f = String(freqRaw || "").toLowerCase();
-
-      if (f.includes("unica") || f.includes("única")) {
-        const mm = String(startDate.getMonth() + 1).padStart(2, "0");
-        return [{ label: `Única (${mm}/${startDate.getFullYear()})`, sortDate: `${startDate.getFullYear()}-${mm}-01` }];
-      }
-
-      let stepMonths = 1;
-      if (f.includes("bimestr")) stepMonths = 2;
-      else if (f.includes("trimestr")) stepMonths = 3;
-      else if (f.includes("semestr")) stepMonths = 6;
-      else if (f.includes("anual")) stepMonths = 12;
-
-      const cycles = [];
-      let cursor = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-      const limit = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
-
-      while (cursor <= limit) {
-        const y = cursor.getFullYear();
-        const m = cursor.getMonth() + 1;
-        const mm = String(m).padStart(2, "0");
-        let label = `${mm}/${y}`;
-
-        if (stepMonths === 2) label = `${Math.ceil(m / 2)}º Bim/${y}`;
-        else if (stepMonths === 3) label = `${Math.ceil(m / 3)}º Trim/${y}`;
-        else if (stepMonths === 6) label = `${m <= 6 ? 1 : 2}º Sem/${y}`;
-        else if (stepMonths === 12) label = `Ano ${y}`;
-
-        cycles.push({ label, sortDate: `${y}-${mm}-01` });
-        cursor.setMonth(cursor.getMonth() + stepMonths);
-      }
-      return cycles;
-    }
-
-    function rebuildCyclesFromMetas() {
-      generatedCycles = [];
-      const freqs = new Set();
-
-      sentMetas.forEach(m => {
-        if (!m.dataInicio || !m.dataFim) return;
-        if (m.prazoFreq) freqs.add(m.prazoFreq);
-
-        expandCycles(m.dataInicio, m.dataFim, m.prazoFreq).forEach(cyc => {
-          generatedCycles.push({
-            cycleLabel: cyc.label,
-            sortDate: cyc.sortDate,
-            safra: m.safra,
-            area: m.area,
-            subArea: m.subArea,
-            idAcao: m.idAcao,
-            acaoMacro: m.acaoMacro,
-            prazoFreq: m.prazoFreq,
-            responsavel: m.responsavel,
-            status: "Pendente"
-          });
-        });
-      });
-
-      generatedCycles.sort((a, b) => a.sortDate.localeCompare(b.sortDate));
-
-      document.getElementById("kpiTotal").textContent = generatedCycles.length;
-      document.getElementById("kpiDone").textContent = generatedCycles.filter(x => x.status === "Realizado").length;
-      document.getElementById("kpiPend").textContent = generatedCycles.filter(x => x.status !== "Realizado").length;
-
-      populateSelect("filterFreq", freqs, "Todas as Frequências", true);
+    function switchTab(tab) {
+      const isCadastro = tab === "cadastro";
+      document.getElementById("tabCadastro").classList.toggle("hidden", !isCadastro);
+      document.getElementById("tabPlanilha").classList.toggle("hidden", isCadastro);
+      document.getElementById("tabBtnCadastro").classList.toggle("active", isCadastro);
+      document.getElementById("tabBtnPlanilha").classList.toggle("active", !isCadastro);
     }
 
     function populateSelect(id, itemsCollection, defaultLabel, shouldSort = true) {
@@ -941,47 +912,6 @@
         sel.appendChild(opt);
       });
       sel.value = prev;
-    }
-
-    function renderCiclosTable() {
-      const fSafra = document.getElementById("filterSafra").value;
-      const fArea = document.getElementById("filterArea").value;
-      const fFreq = document.getElementById("filterFreq").value;
-      const fSearch = document.getElementById("filterSearch").value.toLowerCase();
-
-      const list = generatedCycles.filter(item => {
-        if (fSafra && item.safra !== fSafra) return false;
-        if (fArea && item.area !== fArea) return false;
-        if (fFreq && item.prazoFreq !== fFreq) return false;
-        if (fSearch) {
-          const hay = `${item.cycleLabel} ${item.idAcao} ${item.acaoMacro} ${item.responsavel}`.toLowerCase();
-          if (!hay.includes(fSearch)) return false;
-        }
-        return true;
-      });
-
-      const tbody = document.getElementById("ciclosBody");
-      if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:2rem;">Nenhum ciclo gerado ainda.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = list.map(item => `
-        <tr>
-          <td><strong>${escapeHtml(item.cycleLabel)}</strong></td>
-          <td>${escapeHtml(item.safra)}<br><small style="color:var(--text-muted)">${escapeHtml(item.area)}</small></td>
-          <td><strong>${escapeHtml(item.idAcao)}</strong><br><small>${escapeHtml(item.acaoMacro)}</small></td>
-          <td><span class="badge badge-freq">${escapeHtml(item.prazoFreq)}</span></td>
-          <td>${escapeHtml(item.responsavel)}</td>
-          <td><span class="badge badge-pend">${escapeHtml(item.status)}</span></td>
-        </tr>
-      `).join("");
-    }
-
-    function formatDateBR(iso) {
-      if (!iso || !iso.includes("-")) return iso || "";
-      const [y, m, d] = iso.split("-");
-      return `${d}/${m}/${y}`;
     }
 
     function showBanner(msg, type) {
