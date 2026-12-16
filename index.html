@@ -271,7 +271,6 @@
       white-space: nowrap;
     }
     .badge-freq { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); }
-    .badge-done { background: rgba(0, 155, 58, 0.2); color: #4ade80; border: 1px solid rgba(0, 155, 58, 0.4); }
 
     #statusBanner {
       padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.25rem; font-size: 0.86rem; display: none; white-space: pre-line;
@@ -306,7 +305,7 @@
     <!-- Tela de Login -->
     <section id="loginView" class="login-box">
       <h2>Acesso Corporativo</h2>
-      <p>Entre com sua conta Microsoft 365 para autenticar via Entra ID e ler/gravar metas macro diretamente na planilha Excel no SharePoint/OneDrive via Microsoft Graph.</p>
+      <p>Entre com sua conta Microsoft 365 para autenticar via Entra ID e ler/gravar metas macro diretamente na planilha Excel no SharePoint via Microsoft Graph.</p>
       <button onclick="signIn()">Autenticar com Microsoft</button>
     </section>
 
@@ -404,10 +403,11 @@
       clientId: "92b0526e-e8f0-4cca-a711-b557e5c15fbc",
       tenantId: "ca4b9034-c4ac-4ca2-b97e-1e57700b0d20",
 
-      // Ajuste conforme o site e caminho da planilha Excel no SharePoint / OneDrive
+      // Link atualizado da planilha no SharePoint
+      workbookUrl: "https://valedotijuco.sharepoint.com/sites/PBI-RH/Documentos%20Compartilhados/General/Planejamento%20Safra/Planejamento%20Safra.xlsx?web=1",
       siteHostname: "valedotijuco.sharepoint.com",
       siteServerRelativePath: "/sites/PBI-RH",
-      workbookPath: "General/Planejamento Safra/Planejamento_Safra.xlsx",
+      workbookDrivePath: "General/Planejamento Safra/Planejamento Safra.xlsx",
       tableName: "TabelaPlanejamento",
 
       safras: [
@@ -437,6 +437,7 @@
     let msalInitialized = false;
     let currentUser = null;
     let driveItemInfo = null;
+    let activeTableName = CONFIG.tableName;
     let tableColumns = [];
     let sheetRows = [];
     let actionRowCounter = 0;
@@ -715,6 +716,18 @@
       return response.status === 204 ? null : response.json();
     }
 
+    function extractDriveRelativePathFromUrl(urlStr) {
+      try {
+        const parsed = new URL(urlStr);
+        let fullPath = decodeURIComponent(parsed.pathname);
+        // Remove "/sites/<site>/Documentos Compartilhados/" ou "/sites/<site>/Shared Documents/"
+        fullPath = fullPath.replace(/^\/sites\/[^/]+\/(Documentos%20Compartilhados|Documentos Compartilhados|Shared%20Documents|Shared Documents)\//i, "");
+        return fullPath.replace(/^\/+/, "");
+      } catch {
+        return CONFIG.workbookDrivePath;
+      }
+    }
+
     async function ensureWorkbookResolved() {
       if (driveItemInfo) return driveItemInfo;
 
@@ -722,7 +735,12 @@
       const site = await graphFetch(
         `https://graph.microsoft.com/v1.0/sites/${CONFIG.siteHostname}:${CONFIG.siteServerRelativePath}`
       );
-      const encodedPath = CONFIG.workbookPath.split("/").map(encodeURIComponent).join("/");
+
+      const relPath = CONFIG.workbookUrl
+        ? extractDriveRelativePathFromUrl(CONFIG.workbookUrl)
+        : CONFIG.workbookDrivePath;
+
+      const encodedPath = relPath.split("/").filter(Boolean).map(encodeURIComponent).join("/");
       const item = await graphFetch(
         `https://graph.microsoft.com/v1.0/sites/${site.id}/drive/root:/${encodedPath}`
       );
@@ -733,13 +751,24 @@
         name: item.name
       };
 
+      const tablesRes = await graphFetch(
+        `https://graph.microsoft.com/v1.0/sites/${site.id}/drive/items/${item.id}/workbook/tables`
+      );
+      const tables = tablesRes.value || [];
+      if (tables.length === 0) {
+        throw new Error(`Nenhuma Tabela Excel formatada foi encontrada em "${item.name}". Crie uma Tabela (Ctrl+T) na planilha.`);
+      }
+
+      const matchedTable = tables.find(t => normKey(t.name) === normKey(CONFIG.tableName)) || tables[0];
+      activeTableName = matchedTable.name;
+
       const colsRes = await graphFetch(
-        `https://graph.microsoft.com/v1.0/sites/${site.id}/drive/items/${item.id}/workbook/tables/${encodeURIComponent(CONFIG.tableName)}/columns`
+        `https://graph.microsoft.com/v1.0/sites/${site.id}/drive/items/${item.id}/workbook/tables/${encodeURIComponent(activeTableName)}/columns`
       );
       tableColumns = (colsRes.value || []).map(c => c.name);
 
       const tag = document.getElementById("workbookTag");
-      tag.textContent = `📊 ${item.name} (${CONFIG.tableName})`;
+      tag.textContent = `📊 ${item.name} (${activeTableName})`;
       tag.classList.remove("hidden");
 
       return driveItemInfo;
@@ -769,7 +798,7 @@
       try {
         const info = await ensureWorkbookResolved();
         const rowsRes = await graphFetch(
-          `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(CONFIG.tableName)}/rows`
+          `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeTableName)}/rows`
         );
 
         const rawRows = (rowsRes.value || []).map(r => r.values?.[0] || []);
@@ -842,7 +871,7 @@
         const rowsToAdd = batchItems.map(buildRowArrayForTable);
 
         await graphFetch(
-          `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(CONFIG.tableName)}/rows/add`,
+          `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeTableName)}/rows/add`,
           "POST",
           { values: rowsToAdd }
         );
