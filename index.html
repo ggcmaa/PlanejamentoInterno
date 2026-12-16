@@ -37,6 +37,7 @@
       --accent-hover: #007d2f;
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
+      --danger: #ef4444;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
@@ -78,6 +79,8 @@
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
     button.btn-outline:hover { background: var(--border-color); }
+    button.btn-danger { background: transparent; border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; padding: 0.35rem 0.75rem; font-size: 0.78rem; }
+    button.btn-danger:hover { background: rgba(239, 68, 68, 0.16); }
 
     main { max-width: 1420px; margin: 1.75rem auto; padding: 0 1.5rem; }
 
@@ -127,12 +130,55 @@
     .card h2 { font-size: 1.1rem; margin-bottom: 0.35rem; color: #fff; }
     .card p.sub { font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1.25rem; }
 
-    .form-grid {
+    .batch-header-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      padding-bottom: 1.25rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .actions-list {
+      display: flex;
+      flex-direction: column;
       gap: 1rem;
     }
-    .form-group { margin-bottom: 0.85rem; }
+
+    .action-item-card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 1rem 1.15rem;
+    }
+
+    .action-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .action-seq-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #4ade80;
+      background: rgba(0, 155, 58, 0.14);
+      border: 1px solid rgba(0, 155, 58, 0.35);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-family: Consolas, monospace;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+    }
+    .form-group { margin-bottom: 0.25rem; }
     .form-group.full { grid-column: 1 / -1; }
     .form-group label {
       display: block;
@@ -143,39 +189,28 @@
     }
     .form-group input, .form-group select, .form-group textarea {
       width: 100%;
-      background: var(--bg-primary);
+      background: var(--bg-secondary);
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 0.58rem 0.75rem;
+      padding: 0.55rem 0.72rem;
       border-radius: 6px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
-    .form-group input[readonly] {
-      color: #4ade80;
-      font-weight: 700;
-      letter-spacing: 0.02em;
+    .batch-header-grid .form-group select,
+    .batch-header-grid .form-group input {
+      background: var(--bg-primary);
     }
-    .form-group textarea { min-height: 85px; resize: vertical; }
-
-    .id-field-row {
-      display: flex;
-      gap: 0.45rem;
-      align-items: center;
-    }
-    .id-field-row input { flex: 1; }
-    .id-field-row button {
-      padding: 0.55rem 0.75rem;
-      font-size: 0.78rem;
-      white-space: nowrap;
-    }
+    .form-group textarea { min-height: 75px; resize: vertical; }
 
     .form-actions {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
+      align-items: center;
       gap: 0.75rem;
-      margin-top: 1rem;
+      margin-top: 1.25rem;
       flex-wrap: wrap;
     }
+    .right-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
 
     .kpi-grid {
       display: grid;
@@ -293,74 +328,39 @@
       <!-- ABA 1: CADASTRO DE METAS MACRO -->
       <section id="tabCadastro">
         <div class="card">
-          <h2>Nova Meta Macro</h2>
-          <p class="sub">O ID da Ação é gerado automaticamente no padrão <strong>Safra_área_Usuário_DataHora</strong>. O envio exige token ativo da conta Microsoft.</p>
+          <h2>Cadastro de Metas Macro em Lote</h2>
+          <p class="sub">Adicione quantas ações precisar no mesmo envio. Cada ação recebe automaticamente um código sequencial (001, 002, 003...) e o responsável é o usuário logado.</p>
 
-          <form id="metaMacroForm" onsubmit="submitMetaMacro(event)">
-            <div class="form-grid">
+          <form id="metaMacroForm" onsubmit="submitMetaMacroBatch(event)">
+            <div class="batch-header-grid">
               <div class="form-group">
                 <label for="inpSafra">Safra *</label>
-                <select id="inpSafra" required onchange="onScopeChange()">
+                <select id="inpSafra" required onchange="refreshActionIdsPreview()">
                   <option value="">Selecione a Safra...</option>
                 </select>
               </div>
 
               <div class="form-group">
                 <label for="inpArea">Área *</label>
-                <select id="inpArea" required onchange="onScopeChange()">
+                <select id="inpArea" required onchange="refreshActionIdsPreview()">
                   <option value="">Selecione a Área...</option>
                 </select>
               </div>
 
               <div class="form-group">
-                <label for="inpSubArea">SubÁrea</label>
+                <label for="inpSubArea">SubÁrea (Padrão do Lote)</label>
                 <input type="text" id="inpSubArea" placeholder="Ex.: Folha, Benefícios, Atração..." />
-              </div>
-
-              <div class="form-group">
-                <label for="inpIdAcao">ID Acao (Safra_área_Usuário_DataHora) *</label>
-                <div class="id-field-row">
-                  <input type="text" id="inpIdAcao" readonly required placeholder="Selecione Safra e Área..." />
-                  <button type="button" class="btn-outline" onclick="regenerateActionId()" title="Atualizar DataHora do ID">↻</button>
-                </div>
-              </div>
-
-              <div class="form-group full">
-                <label for="inpAcaoMacro">Ações Macro *</label>
-                <textarea id="inpAcaoMacro" placeholder="Descreva a meta / ação macro planejada..." required></textarea>
-              </div>
-
-              <div class="form-group">
-                <label for="inpPrazoFreq">Prazo para Realização / Frequência *</label>
-                <select id="inpPrazoFreq" required>
-                  <option value="Mensal">Mensal</option>
-                  <option value="Bimestral">Bimestral</option>
-                  <option value="Trimestral">Trimestral</option>
-                  <option value="Semestral">Semestral</option>
-                  <option value="Anual">Anual</option>
-                  <option value="Única">Única</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label for="inpDataInicio">Data de Início *</label>
-                <input type="date" id="inpDataInicio" required />
-              </div>
-
-              <div class="form-group">
-                <label for="inpDataFim">Data de Encerramento *</label>
-                <input type="date" id="inpDataFim" required />
-              </div>
-
-              <div class="form-group">
-                <label for="inpResponsavel">Responsável *</label>
-                <input type="text" id="inpResponsavel" placeholder="Nome ou e-mail do responsável" required />
               </div>
             </div>
 
+            <div id="actionsContainer" class="actions-list"></div>
+
             <div class="form-actions">
-              <button type="button" class="btn-outline" onclick="clearMetaForm()">Limpar Campos</button>
-              <button type="submit" id="btnEnviarApi">Enviar Meta Macro para API</button>
+              <button type="button" class="btn-outline" onclick="addActionRow()">+ Adicionar Ação</button>
+              <div class="right-actions">
+                <button type="button" class="btn-outline" onclick="resetBatchForm()">Limpar Lote</button>
+                <button type="submit" id="btnEnviarApi">Enviar Lote para API</button>
+              </div>
             </div>
           </form>
         </div>
@@ -372,7 +372,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>ID Acao</th>
+                  <th>ID Acao (API)</th>
                   <th>Safra / Área</th>
                   <th>Ações Macro</th>
                   <th>Frequência</th>
@@ -474,6 +474,8 @@
     let msalInitPromise = null;
     let msalInitialized = false;
     let currentUser = null;
+    let actionRowCounter = 0;
+    let batchTimestamp = new Date();
     let sentMetas = [];
     let generatedCycles = [];
 
@@ -503,24 +505,105 @@
       return `${y}${m}${d}${hh}${mm}${ss}`;
     }
 
-    function buildActionId(safra, area, dateObj = new Date()) {
-      if (!safra || !area) return "";
+    function buildSequentialActionId(safra, area, seqNumber, dateObj = batchTimestamp) {
       const safraSeg = sanitizeSegment(safra, "Safra");
       const areaSeg = sanitizeSegment(area, "Area");
       const userSeg = getUsuarioSegment();
       const dtHoraSeg = getDataHoraSegment(dateObj);
-      return `${safraSeg}_${areaSeg}_${userSeg}_${dtHoraSeg}`;
+      const seqStr = String(seqNumber).padStart(3, "0");
+      return `${safraSeg}_${areaSeg}_${userSeg}_${dtHoraSeg}_${seqStr}`;
     }
 
-    function regenerateActionId(dateObj = new Date()) {
+    function addActionRow() {
+      actionRowCounter += 1;
+      const container = document.getElementById("actionsContainer");
+      const rowId = `actionRow_${actionRowCounter}`;
+
+      const card = document.createElement("div");
+      card.className = "action-item-card";
+      card.id = rowId;
+      card.dataset.rowNum = String(actionRowCounter);
+
+      card.innerHTML = `
+        <div class="action-item-top">
+          <span class="action-seq-badge" data-role="idPreview">ID: —</span>
+          <button type="button" class="btn-danger" onclick="removeActionRow('${rowId}')">Remover</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Ações Macro *</label>
+            <textarea data-field="acaoMacro" placeholder="Descreva a meta / ação macro planejada..." required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Prazo para Realização / Frequência *</label>
+            <select data-field="prazoFreq" required>
+              <option value="Mensal">Mensal</option>
+              <option value="Bimestral">Bimestral</option>
+              <option value="Trimestral">Trimestral</option>
+              <option value="Semestral">Semestral</option>
+              <option value="Anual">Anual</option>
+              <option value="Única">Única</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Data de Início *</label>
+            <input type="date" data-field="dataInicio" required />
+          </div>
+          <div class="form-group">
+            <label>Data de Encerramento *</label>
+            <input type="date" data-field="dataFim" required />
+          </div>
+        </div>
+      `;
+
+      container.appendChild(card);
+      refreshActionIdsPreview();
+    }
+
+    function removeActionRow(rowId) {
+      const container = document.getElementById("actionsContainer");
+      const cards = container.querySelectorAll(".action-item-card");
+      if (cards.length <= 1) {
+        showBanner("É necessário manter ao menos 1 ação no lote.", "info");
+        return;
+      }
+      const target = document.getElementById(rowId);
+      if (target) target.remove();
+      refreshActionIdsPreview();
+    }
+
+    function refreshActionIdsPreview(dateObj = batchTimestamp) {
       const safra = document.getElementById("inpSafra").value;
       const area = document.getElementById("inpArea").value;
-      const input = document.getElementById("inpIdAcao");
-      input.value = buildActionId(safra, area, dateObj);
+      const cards = document.querySelectorAll("#actionsContainer .action-item-card");
+
+      cards.forEach((card, idx) => {
+        const seq = idx + 1;
+        const badge = card.querySelector('[data-role="idPreview"]');
+        const removeBtn = card.querySelector(".btn-danger");
+        if (removeBtn) {
+          removeBtn.classList.toggle("hidden", cards.length === 1);
+        }
+        if (badge) {
+          badge.textContent = safra && area
+            ? `ID: ${buildSequentialActionId(safra, area, seq, dateObj)}`
+            : `Seq. #${String(seq).padStart(3, "0")} (selecione Safra e Área)`;
+        }
+      });
     }
 
-    function onScopeChange() {
-      regenerateActionId();
+    function resetBatchForm() {
+      const prevSafra = document.getElementById("inpSafra").value || CONFIG.safras[0];
+      const prevArea = document.getElementById("inpArea").value || "";
+
+      document.getElementById("inpSafra").value = prevSafra;
+      document.getElementById("inpArea").value = prevArea;
+      document.getElementById("inpSubArea").value = "";
+
+      batchTimestamp = new Date();
+      actionRowCounter = 0;
+      document.getElementById("actionsContainer").innerHTML = "";
+      addActionRow();
     }
 
     function populateBaseDropdowns() {
@@ -530,6 +613,7 @@
       populateSelect("filterArea", CONFIG.areas, "Todas as Áreas", false);
 
       document.getElementById("inpSafra").value = CONFIG.safras[0];
+      resetBatchForm();
     }
 
     function initMsal() {
@@ -622,7 +706,7 @@
       const tokenTag = document.getElementById("tokenStatusTag");
       tokenTag.classList.remove("hidden");
 
-      regenerateActionId();
+      refreshActionIdsPreview();
       hideBanner();
     }
 
@@ -661,7 +745,7 @@
       document.getElementById("tabBtnCiclos").classList.toggle("active", !isCadastro);
     }
 
-    async function submitMetaMacro(event) {
+    async function submitMetaMacroBatch(event) {
       event.preventDefault();
 
       if (!CONFIG.powerAutomateApiUrl || !CONFIG.powerAutomateApiUrl.trim()) {
@@ -672,22 +756,40 @@
       const now = new Date();
       const safra = document.getElementById("inpSafra").value;
       const area = document.getElementById("inpArea").value;
-      const idAcao = buildActionId(safra, area, now);
-      document.getElementById("inpIdAcao").value = idAcao;
+      const subArea = document.getElementById("inpSubArea").value.trim();
+      const usuarioLogado = currentUser?.username || "";
+      const cards = Array.from(document.querySelectorAll("#actionsContainer .action-item-card"));
+
+      const batchItems = cards.map((card, idx) => {
+        const seq = idx + 1;
+        const idAcao = buildSequentialActionId(safra, area, seq, now);
+        return {
+          sequencia: seq,
+          safra,
+          area,
+          subArea,
+          idAcao,
+          acaoMacro: card.querySelector('[data-field="acaoMacro"]').value.trim(),
+          prazoFreq: card.querySelector('[data-field="prazoFreq"]').value,
+          dataInicio: card.querySelector('[data-field="dataInicio"]').value,
+          dataFim: card.querySelector('[data-field="dataFim"]').value,
+          responsavel: usuarioLogado,
+          solicitadoPor: usuarioLogado,
+          tenantId: CONFIG.tenantId,
+          dataEnvio: now.toISOString()
+        };
+      });
 
       const payload = {
         safra,
         area,
-        subArea: document.getElementById("inpSubArea").value.trim(),
-        idAcao,
-        acaoMacro: document.getElementById("inpAcaoMacro").value.trim(),
-        prazoFreq: document.getElementById("inpPrazoFreq").value,
-        dataInicio: document.getElementById("inpDataInicio").value,
-        dataFim: document.getElementById("inpDataFim").value,
-        responsavel: document.getElementById("inpResponsavel").value.trim(),
-        solicitadoPor: currentUser?.username || "",
+        subArea,
+        responsavel: usuarioLogado,
+        solicitadoPor: usuarioLogado,
         tenantId: CONFIG.tenantId,
-        dataEnvio: now.toISOString()
+        dataEnvio: now.toISOString(),
+        totalAcoes: batchItems.length,
+        acoes: batchItems
       };
 
       const btn = document.getElementById("btnEnviarApi");
@@ -703,7 +805,7 @@
             "Content-Type": "application/json",
             "Authorization": `Bearer ${accessToken}`,
             "x-tenant-id": CONFIG.tenantId,
-            "x-user-upn": currentUser.username
+            "x-user-upn": usuarioLogado
           },
           body: JSON.stringify(payload)
         });
@@ -714,34 +816,23 @@
         }
 
         const apiResultText = await response.text().catch(() => "OK");
-        sentMetas.unshift({ ...payload, apiStatus: `HTTP ${response.status} (${apiResultText || "OK"})` });
+        const statusLabel = `HTTP ${response.status} (${apiResultText || "OK"})`;
+
+        batchItems.slice().reverse().forEach(item => {
+          sentMetas.unshift({ ...item, apiStatus: statusLabel });
+        });
+
         rebuildCyclesFromMetas();
         renderSentMetasTable();
         renderCiclosTable();
+        resetBatchForm();
 
-        clearMetaForm(true);
-        showBanner(`Meta macro ${idAcao} enviada com sucesso via token Microsoft!`, "success");
+        showBanner(`${batchItems.length} ação(ões) enviada(s) com sucesso via token Microsoft!`, "success");
       } catch (err) {
         showBanner("Bloqueio ou falha no envio para a API: " + err.message, "error");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Enviar Meta Macro para API";
-      }
-    }
-
-    function clearMetaForm(keepSafraAndArea = false) {
-      const prevSafra = document.getElementById("inpSafra").value;
-      const prevArea = document.getElementById("inpArea").value;
-
-      document.getElementById("metaMacroForm").reset();
-
-      if (keepSafraAndArea) {
-        document.getElementById("inpSafra").value = prevSafra;
-        document.getElementById("inpArea").value = prevArea;
-        regenerateActionId();
-      } else {
-        document.getElementById("inpSafra").value = CONFIG.safras[0];
-        document.getElementById("inpIdAcao").value = "";
+        btn.textContent = "Enviar Lote para API";
       }
     }
 
