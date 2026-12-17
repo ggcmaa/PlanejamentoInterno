@@ -128,7 +128,7 @@
     button.btn-danger:hover { background: #fee2e2; }
     button.btn-sm { padding: 0.42rem 0.85rem; font-size: 0.8rem; }
 
-    main { max-width: 1520px; margin: 1.6rem auto; padding: 0 1.5rem; }
+    main { max-width: 1520px; margin: 1.6rem auto 5.5rem auto; padding: 0 1.5rem; }
 
     .login-box {
       max-width: 470px;
@@ -440,6 +440,206 @@
     .error { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
     .success { background: #dcfce7; border: 1px solid #86efac; color: #166534; }
     .hidden { display: none !important; }
+
+    /* ===== CHATBOT IZA ===== */
+    .iza-fab {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      background: var(--accent);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 999px;
+      padding: 0.45rem 1.05rem 0.45rem 0.45rem;
+      box-shadow: 0 10px 26px rgba(0, 123, 54, 0.34);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .iza-fab:hover {
+      transform: translateY(-2px);
+      background: var(--accent-hover);
+      box-shadow: 0 14px 30px rgba(0, 95, 41, 0.4);
+    }
+    .iza-fab-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #b8d432;
+      background: #e6f4ec;
+      display: block;
+    }
+    .iza-fab-text {
+      text-align: left;
+      line-height: 1.15;
+    }
+    .iza-fab-text strong { display: block; font-size: 0.88rem; }
+    .iza-fab-text span { font-size: 0.72rem; opacity: 0.9; font-weight: 500; }
+
+    .iza-window {
+      position: fixed;
+      right: 24px;
+      bottom: 92px;
+      width: 410px;
+      max-width: calc(100vw - 32px);
+      height: 590px;
+      max-height: calc(100vh - 120px);
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      box-shadow: 0 18px 46px rgba(19, 34, 25, 0.22);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .iza-header {
+      background: linear-gradient(135deg, #005f29 0%, #007b36 72%, #56a837 100%);
+      color: #ffffff;
+      padding: 0.85rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .iza-header-info {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+    .iza-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .iza-header-info strong { display: block; font-size: 0.95rem; }
+    .iza-header-info small { font-size: 0.74rem; opacity: 0.9; display: flex; align-items: center; gap: 0.3rem; }
+    .iza-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #b8d432; display: inline-block; }
+    .iza-header-actions { display: flex; gap: 0.35rem; }
+    .iza-icon-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .iza-icon-btn:hover { background: rgba(255, 255, 255, 0.28); }
+
+    .iza-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.95rem;
+      background: #f6f9f7;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .iza-msg-row {
+      display: flex;
+      gap: 0.45rem;
+      align-items: flex-end;
+    }
+    .iza-msg-row.user { justify-content: flex-end; }
+    .iza-msg-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+    .iza-bubble {
+      max-width: 85%;
+      padding: 0.65rem 0.85rem;
+      border-radius: 12px;
+      font-size: 0.83rem;
+      line-height: 1.45;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+    .iza-msg-row.bot .iza-bubble {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-bottom-left-radius: 3px;
+    }
+    .iza-msg-row.user .iza-bubble {
+      background: var(--accent);
+      color: #ffffff;
+      border-bottom-right-radius: 3px;
+    }
+    .iza-bubble ul {
+      margin: 0.35rem 0 0.2rem 1.05rem;
+      padding: 0;
+    }
+    .iza-bubble li { margin-bottom: 0.28rem; }
+
+    .iza-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.5rem;
+    }
+    .iza-chip {
+      background: #edf7f1;
+      color: var(--accent-hover);
+      border: 1px solid #b7dfc8;
+      border-radius: 999px;
+      padding: 0.32rem 0.7rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .iza-chip:hover {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .iza-quick-bar {
+      padding: 0.5rem 0.75rem;
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      display: flex;
+      gap: 0.4rem;
+      overflow-x: auto;
+    }
+    .iza-quick-bar .iza-chip { white-space: nowrap; flex-shrink: 0; }
+
+    .iza-input-area {
+      padding: 0.65rem 0.75rem;
+      border-top: 1px solid var(--border-color);
+      background: #ffffff;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .iza-input-area input {
+      flex: 1;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.84rem;
+      color: var(--text-main);
+    }
+    .iza-input-area input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 123, 54, 0.12);
+    }
   </style>
 </head>
 <body>
@@ -729,6 +929,45 @@
       </section>
     </section>
   </main>
+
+  <!-- Botão Flutuante & Janela da Assistente Iza -->
+  <button id="izaFab" class="iza-fab hidden" onclick="toggleIzaChat()" title="Falar com a Iza">
+    <img src="Iza.png" alt="Iza" class="iza-fab-avatar" onerror="this.style.visibility='hidden';" />
+    <div class="iza-fab-text">
+      <strong>Iza</strong>
+      <span>Assistente do Hiper</span>
+    </div>
+  </button>
+
+  <aside id="izaWindow" class="iza-window hidden" aria-label="Assistente virtual Iza">
+    <div class="iza-header">
+      <div class="iza-header-info">
+        <img src="Iza.png" alt="Iza" class="iza-avatar" onerror="this.style.visibility='hidden';" />
+        <div>
+          <strong>Iza • Assistente do Hiper</strong>
+          <small><span class="iza-status-dot"></span> Online • Metas & Ciclos</small>
+        </div>
+      </div>
+      <div class="iza-header-actions">
+        <button type="button" class="iza-icon-btn" onclick="resetIzaConversation()" title="Reiniciar conversa">↻</button>
+        <button type="button" class="iza-icon-btn" onclick="toggleIzaChat(false)" title="Fechar">✕</button>
+      </div>
+    </div>
+
+    <div id="izaMessages" class="iza-messages"></div>
+
+    <div class="iza-quick-bar">
+      <button type="button" class="iza-chip" onclick="handleIzaQuickAction('nova_acao')">+ Nova Macro Ação</button>
+      <button type="button" class="iza-chip" onclick="handleIzaQuickAction('em_aberto')">Em aberto</button>
+      <button type="button" class="iza-chip" onclick="handleIzaQuickAction('a_vencer')">A vencer (30d)</button>
+      <button type="button" class="iza-chip" onclick="handleIzaQuickAction('em_atraso')">Em atraso</button>
+    </div>
+
+    <form class="iza-input-area" onsubmit="submitIzaInput(event)">
+      <input type="text" id="izaInput" placeholder="Pergunte à Iza ou descreva uma macro ação..." autocomplete="off" />
+      <button type="submit" class="btn-sm">Enviar</button>
+    </form>
+  </aside>
 
   <script>
     const CONFIG = {
@@ -1101,6 +1340,7 @@
       document.getElementById("appView").classList.remove("hidden");
       document.getElementById("btnLogin").classList.add("hidden");
       document.getElementById("btnLogout").classList.remove("hidden");
+      document.getElementById("izaFab").classList.remove("hidden");
 
       const badge = document.getElementById("userDisplay");
       badge.textContent = currentUser.username;
@@ -1108,6 +1348,7 @@
 
       refreshActionIdsPreview();
       hideBanner();
+      initIzaIfNeeded();
 
       loadAllWorkbookData(false).catch(() => {});
     }
@@ -2042,6 +2283,562 @@
       return String(str).replace(/[&<>"']/g, m => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
       }[m]));
+    }
+
+    /* =====================================================================
+       ASSISTENTE VIRTUAL IZA (CHATBOT PARA HIPERS / LIDERANÇAS)
+       ===================================================================== */
+    const IZA_FREQS = ["Mensal", "Bimestral", "Trimestral", "Semestral", "Anual", "Única"];
+    let izaInitialized = false;
+    let izaState = {
+      mode: "idle", // idle | awaiting_idea | awaiting_choice | collecting_safra | collecting_area | collecting_subarea | collecting_freq | collecting_start | collecting_end | confirming
+      suggestions: [],
+      draft: {}
+    };
+
+    function initIzaIfNeeded() {
+      if (izaInitialized) return;
+      izaInitialized = true;
+      izaWelcomeMessage();
+    }
+
+    function toggleIzaChat(forceState) {
+      const win = document.getElementById("izaWindow");
+      if (!win) return;
+      const shouldOpen = typeof forceState === "boolean" ? forceState : win.classList.contains("hidden");
+      win.classList.toggle("hidden", !shouldOpen);
+      if (shouldOpen) {
+        initIzaIfNeeded();
+        setTimeout(() => document.getElementById("izaInput")?.focus(), 80);
+      }
+    }
+
+    function resetIzaConversation() {
+      izaState = { mode: "idle", suggestions: [], draft: {} };
+      const container = document.getElementById("izaMessages");
+      if (container) container.innerHTML = "";
+      izaWelcomeMessage();
+    }
+
+    function appendIzaMessage(sender, htmlContent, chips = []) {
+      const container = document.getElementById("izaMessages");
+      if (!container) return;
+
+      const row = document.createElement("div");
+      row.className = `iza-msg-row ${sender}`;
+
+      let inner = "";
+      if (sender === "bot") {
+        inner += `<img src="Iza.png" alt="Iza" class="iza-msg-avatar" onerror="this.style.visibility='hidden';" />`;
+      }
+
+      let chipsHtml = "";
+      if (chips.length > 0) {
+        chipsHtml = `<div class="iza-chips">` + chips.map(ch =>
+          `<button type="button" class="iza-chip" onclick="handleIzaChipClick('${escapeHtml(ch.value)}')">${escapeHtml(ch.label)}</button>`
+        ).join("") + `</div>`;
+      }
+
+      inner += `<div class="iza-bubble">${htmlContent}${chipsHtml}</div>`;
+      row.innerHTML = inner;
+      container.appendChild(row);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function izaWelcomeMessage() {
+      const firstName = (currentUser?.name || currentUser?.username || "Hiper").split(/[\s.@]/)[0];
+      const capName = firstName ? firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase() : "Hiper";
+      appendIzaMessage(
+        "bot",
+        `Olá, <strong>${escapeHtml(capName)}</strong>! Eu sou a <strong>Iza</strong>, sua assistente pessoal de Planejamento da Safra.<br><br>Posso ajudar você a <strong>consultar ações em aberto, a vencer ou em atraso</strong>, ou te apoiar a <strong>criar uma nova Macro Ação</strong> com sugestões prontas para cadastrar na <strong>Tabela01</strong>.`,
+        [
+          { label: "Criar nova Macro Ação", value: "cmd:nova_acao" },
+          { label: "Ver em aberto", value: "cmd:em_aberto" },
+          { label: "A vencer (30 dias)", value: "cmd:a_vencer" },
+          { label: "Em atraso", value: "cmd:em_atraso" }
+        ]
+      );
+    }
+
+    function handleIzaQuickAction(action) {
+      toggleIzaChat(true);
+      handleIzaChipClick(`cmd:${action}`);
+    }
+
+    function handleIzaChipClick(value) {
+      if (value === "cmd:nova_acao") {
+        appendIzaMessage("user", "Quero criar uma nova Macro Ação");
+        startIzaNewActionFlow();
+        return;
+      }
+      if (value === "cmd:em_aberto") {
+        appendIzaMessage("user", "O que está em aberto?");
+        izaShowOpenCycles();
+        return;
+      }
+      if (value === "cmd:a_vencer") {
+        appendIzaMessage("user", "O que está a vencer?");
+        izaShowDueSoonCycles(30);
+        return;
+      }
+      if (value === "cmd:em_atraso") {
+        appendIzaMessage("user", "O que está em atraso?");
+        izaShowLateCycles();
+        return;
+      }
+      if (value === "cmd:cancelar") {
+        appendIzaMessage("user", "Cancelar");
+        izaState = { mode: "idle", suggestions: [], draft: {} };
+        appendIzaMessage("bot", "Tudo bem! Cancelei o cadastro. Quando quiser, é só chamar.");
+        return;
+      }
+      if (value.startsWith("pick:")) {
+        const idx = Number(value.replace("pick:", ""));
+        if (izaState.suggestions[idx]) {
+          appendIzaMessage("user", `Opção ${idx + 1}`);
+          izaSelectSuggestion(idx);
+        }
+        return;
+      }
+      if (value.startsWith("safra:")) {
+        const val = value.replace("safra:", "");
+        appendIzaMessage("user", val);
+        processIzaInput(val);
+        return;
+      }
+      if (value.startsWith("area:")) {
+        const val = value.replace("area:", "");
+        appendIzaMessage("user", val);
+        processIzaInput(val);
+        return;
+      }
+      if (value.startsWith("subarea:")) {
+        const val = value.replace("subarea:", "");
+        appendIzaMessage("user", val === "__skip__" ? "Pular" : val);
+        processIzaInput(val);
+        return;
+      }
+      if (value.startsWith("freq:")) {
+        const val = value.replace("freq:", "");
+        appendIzaMessage("user", val);
+        processIzaInput(val);
+        return;
+      }
+      if (value === "cmd:confirmar_cadastro") {
+        appendIzaMessage("user", "Sim, cadastrar na Tabela01");
+        izaCommitNewMeta();
+        return;
+      }
+      if (value === "cmd:outra_ideia") {
+        appendIzaMessage("user", "Quero dar outra ideia");
+        startIzaNewActionFlow();
+        return;
+      }
+    }
+
+    function submitIzaInput(event) {
+      event.preventDefault();
+      const input = document.getElementById("izaInput");
+      const text = (input?.value || "").trim();
+      if (!text) return;
+      input.value = "";
+      appendIzaMessage("user", escapeHtml(text));
+      processIzaInput(text);
+    }
+
+    function startIzaNewActionFlow() {
+      izaState = { mode: "awaiting_idea", suggestions: [], draft: {} };
+      appendIzaMessage(
+        "bot",
+        "Ótimo! Me conte em poucas palavras <strong>qual objetivo ou tema</strong> você quer trabalhar (ex.: <em>reduzir turnover</em>, <em>automatizar relatórios</em>, <em>melhorar onboarding</em>, <em>treinar lideranças</em> ou qualquer ideia sua).<br><br>Eu vou te trazer 3 sugestões de Macro Ação!"
+      );
+    }
+
+    function generateMacroSuggestions(ideaText) {
+      const t = normKey(ideaText);
+
+      if (t.includes("turnover") || t.includes("rotativ") || t.includes("retenc")) {
+        return [
+          `Realizar diagnóstico mensal de turnover e causas de desligamento com plano de ação preventivo para áreas críticas`,
+          `Implantar acompanhamento estruturado dos primeiros 90 dias de admissão para reduzir saídas precoces`,
+          `Conduzir entrevistas de permanência trimestrais com talentos-chave e líderes para fortalecer retenção`
+        ];
+      }
+      if (t.includes("onboard") || t.includes("integrac") || t.includes("admiss")) {
+        return [
+          `Estruturar trilha digital de onboarding e checklist de boas-vindas com avaliação de experiência do novo colaborador`,
+          `Padronizar o ritual de integração entre Gente & Gestão e lideranças antes da data de admissão`,
+          `Acompanhar mensalmente o NPS de admissão e corrigir gargalos no processo de integração`
+        ];
+      }
+      if (t.includes("treina") || t.includes("capacit") || t.includes("lider") || t.includes("desenvolv")) {
+        return [
+          `Executar programa contínuo de desenvolvimento de lideranças com foco em feedback, gestão de pessoas e indicadores`,
+          `Mapear lacunas técnicas e comportamentais por área e acompanhar a taxa de conclusão dos treinamentos obrigatórios`,
+          `Promover encontros periódicos de troca de boas práticas e capacitação prática para os Hipers`
+        ];
+      }
+      if (t.includes("dados") || t.includes("bi") || t.includes("relat") || t.includes("automat") || t.includes("indicador") || t.includes("dash")) {
+        return [
+          `Automatizar a consolidação e atualização dos indicadores estratégicos em dashboard executivo com governança de dados`,
+          `Implementar formulário digital e fluxo automatizado de atendimento com SLA e pesquisa de satisfação`,
+          `Realizar auditoria periódica da qualidade dos dados no sistema para aumentar a confiabilidade das entregas`
+        ];
+      }
+      if (t.includes("benef") || t.includes("folha") || t.includes("ponto") || t.includes("dp") || t.includes("administr")) {
+        return [
+          `Reduzir inconsistências de folha e ponto por meio de conferências preventivas e comunicação ativa com as áreas`,
+          `Otimizar o atendimento e a comunicação de benefícios aos colaboradores, acompanhando prazos e dúvidas recorrentes`,
+          `Padronizar checklists mensais de fechamento e auditar desvios operacionais para ganhar eficiência`
+        ];
+      }
+
+      const cleanIdea = ideaText.trim().replace(/\.+$/, "");
+      return [
+        `Estruturar e executar plano de ação para ${cleanIdea}, com acompanhamento de metas e entregas por ciclo`,
+        `Padronizar o processo relacionado a ${cleanIdea}, definindo responsáveis, rituais de acompanhamento e indicadores`,
+        `Implementar melhorias contínuas e capacitação das lideranças em ${cleanIdea} com revisão periódica dos resultados`
+      ];
+    }
+
+    function izaSelectSuggestion(index) {
+      const chosen = izaState.suggestions[index];
+      if (!chosen) return;
+      izaState.draft = { acaoMacro: chosen };
+      izaState.mode = "collecting_safra";
+
+      appendIzaMessage(
+        "bot",
+        `Excelente escolha! Vamos cadastrar:<br><em>"${escapeHtml(chosen)}"</em><br><br>Primeiro, qual é a <strong>Safra</strong>?`,
+        CONFIG.safras.map(s => ({ label: s, value: `safra:${s}` }))
+      );
+    }
+
+    function parseUserDateInput(text) {
+      const s = String(text || "").trim();
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (iso) return s;
+      const br = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (br) {
+        const d = String(br[1]).padStart(2, "0");
+        const m = String(br[2]).padStart(2, "0");
+        return `${br[3]}-${m}-${d}`;
+      }
+      return null;
+    }
+
+    function processIzaInput(text) {
+      const lower = text.toLowerCase();
+
+      if (lower === "cancelar" || lower === "sair") {
+        izaState = { mode: "idle", suggestions: [], draft: {} };
+        appendIzaMessage("bot", "Tudo certo, fluxo cancelado. Em que mais posso te ajudar?");
+        return;
+      }
+
+      // Fluxo de criação de Macro Ação
+      if (izaState.mode === "awaiting_idea") {
+        const suggestions = generateMacroSuggestions(text);
+        izaState.suggestions = suggestions;
+        izaState.mode = "awaiting_choice";
+
+        appendIzaMessage(
+          "bot",
+          `Separei 3 sugestões de Macro Ação para você:<br><ul>` +
+            suggestions.map((s, i) => `<li><strong>${i + 1}.</strong> ${escapeHtml(s)}</li>`).join("") +
+          `</ul><br>Quer seguir com alguma delas? Clique abaixo ou digite <strong>1</strong>, <strong>2</strong> ou <strong>3</strong>:`,
+          [
+            { label: "Seguir com a 1", value: "pick:0" },
+            { label: "Seguir com a 2", value: "pick:1" },
+            { label: "Seguir com a 3", value: "pick:2" },
+            { label: "Outra ideia", value: "cmd:outra_ideia" },
+            { label: "Cancelar", value: "cmd:cancelar" }
+          ]
+        );
+        return;
+      }
+
+      if (izaState.mode === "awaiting_choice") {
+        const m = text.match(/^[123]$/);
+        if (m) {
+          izaSelectSuggestion(Number(m[0]) - 1);
+          return;
+        }
+        if (lower.includes("nao") || lower.includes("não") || lower.includes("outra")) {
+          startIzaNewActionFlow();
+          return;
+        }
+        appendIzaMessage(
+          "bot",
+          "Para prosseguir, escolha uma das opções (<strong>1</strong>, <strong>2</strong> ou <strong>3</strong>) ou clique em <strong>Outra ideia</strong>.",
+          [
+            { label: "Opção 1", value: "pick:0" },
+            { label: "Opção 2", value: "pick:1" },
+            { label: "Opção 3", value: "pick:2" },
+            { label: "Cancelar", value: "cmd:cancelar" }
+          ]
+        );
+        return;
+      }
+
+      if (izaState.mode === "collecting_safra") {
+        const match = CONFIG.safras.find(s => normKey(s) === normKey(text));
+        if (!match) {
+          appendIzaMessage("bot", "Escolha uma das safras abaixo:", CONFIG.safras.map(s => ({ label: s, value: `safra:${s}` })));
+          return;
+        }
+        izaState.draft.safra = match;
+        izaState.mode = "collecting_area";
+        appendIzaMessage(
+          "bot",
+          `Safra <strong>${escapeHtml(match)}</strong> definida. Qual é a <strong>Área</strong>?`,
+          CONFIG.areas.map(a => ({ label: a, value: `area:${a}` }))
+        );
+        return;
+      }
+
+      if (izaState.mode === "collecting_area") {
+        const match = CONFIG.areas.find(a => normKey(a) === normKey(text) || normKey(a).includes(normKey(text)));
+        if (!match) {
+          appendIzaMessage("bot", "Selecione uma das áreas disponíveis:", CONFIG.areas.map(a => ({ label: a, value: `area:${a}` })));
+          return;
+        }
+        izaState.draft.area = match;
+        izaState.mode = "collecting_subarea";
+        appendIzaMessage(
+          "bot",
+          `Área <strong>${escapeHtml(match)}</strong> selecionada. Deseja informar uma <strong>SubÁrea</strong>? (Ex.: Folha, Benefícios, BI...)`,
+          [{ label: "Pular SubÁrea", value: "subarea:__skip__" }]
+        );
+        return;
+      }
+
+      if (izaState.mode === "collecting_subarea") {
+        izaState.draft.subArea = (text === "__skip__" || normKey(text) === "pular" || normKey(text) === "nao") ? "" : text;
+        izaState.mode = "collecting_freq";
+        appendIzaMessage(
+          "bot",
+          "Qual será a <strong>periodicidade</strong> de acompanhamento dessa ação?",
+          IZA_FREQS.map(f => ({ label: f, value: `freq:${f}` }))
+        );
+        return;
+      }
+
+      if (izaState.mode === "collecting_freq") {
+        const match = IZA_FREQS.find(f => normKey(f) === normKey(text));
+        if (!match) {
+          appendIzaMessage("bot", "Escolha uma das periodicidades abaixo:", IZA_FREQS.map(f => ({ label: f, value: `freq:${f}` })));
+          return;
+        }
+        izaState.draft.prazoFreq = match;
+        izaState.mode = "collecting_start";
+        appendIzaMessage(
+          "bot",
+          "Qual a <strong>Data de Início</strong>? Digite no formato <strong>DD/MM/AAAA</strong> (ex.: <code>01/04/2027</code>)."
+        );
+        return;
+      }
+
+      if (izaState.mode === "collecting_start") {
+        const iso = parseUserDateInput(text);
+        if (!iso) {
+          appendIzaMessage("bot", "Formato inválido. Digite a <strong>Data de Início</strong> como <strong>DD/MM/AAAA</strong> (ex.: <code>01/04/2027</code>).");
+          return;
+        }
+        izaState.draft.dataInicio = iso;
+        izaState.mode = "collecting_end";
+        appendIzaMessage(
+          "bot",
+          "Agora informe a <strong>Data de Encerramento</strong> no formato <strong>DD/MM/AAAA</strong> (ex.: <code>31/03/2028</code>)."
+        );
+        return;
+      }
+
+      if (izaState.mode === "collecting_end") {
+        const iso = parseUserDateInput(text);
+        if (!iso) {
+          appendIzaMessage("bot", "Formato inválido. Digite a <strong>Data de Encerramento</strong> como <strong>DD/MM/AAAA</strong> (ex.: <code>31/03/2028</code>).");
+          return;
+        }
+        if (iso < izaState.draft.dataInicio) {
+          appendIzaMessage("bot", "A data de encerramento precisa ser igual ou posterior à data de início. Informe novamente:");
+          return;
+        }
+        izaState.draft.dataFim = iso;
+        izaState.mode = "confirming";
+
+        const d = izaState.draft;
+        appendIzaMessage(
+          "bot",
+          `Confira o resumo antes de eu gravar na <strong>Tabela01</strong>:<ul>` +
+            `<li><strong>Safra:</strong> ${escapeHtml(d.safra)}</li>` +
+            `<li><strong>Área:</strong> ${escapeHtml(d.area)}</li>` +
+            `<li><strong>SubÁrea:</strong> ${escapeHtml(d.subArea || "—")}</li>` +
+            `<li><strong>Periodicidade:</strong> ${escapeHtml(d.prazoFreq)}</li>` +
+            `<li><strong>Período:</strong> ${escapeHtml(formatDateBR(parseExcelDate(d.dataInicio)))} a ${escapeHtml(formatDateBR(parseExcelDate(d.dataFim)))}</li>` +
+            `<li><strong>Macro Ação:</strong> ${escapeHtml(d.acaoMacro)}</li>` +
+          `</ul><br>Posso cadastrar?`,
+          [
+            { label: "Confirmar e Cadastrar", value: "cmd:confirmar_cadastro" },
+            { label: "Cancelar", value: "cmd:cancelar" }
+          ]
+        );
+        return;
+      }
+
+      // Modo livre (consultas e detecção de intenção)
+      if (lower.includes("atras") || lower.includes("vencid") || lower.includes("fora do prazo")) {
+        izaShowLateCycles();
+        return;
+      }
+      if (lower.includes("vencer") || lower.includes("vencimento") || lower.includes("proxim")) {
+        izaShowDueSoonCycles(30);
+        return;
+      }
+      if (lower.includes("aberto") || lower.includes("pendent")) {
+        izaShowOpenCycles();
+        return;
+      }
+      if (lower.includes("nova") || lower.includes("criar") || lower.includes("cadastr") || lower.includes("macro") || lower.includes("sugest")) {
+        startIzaNewActionFlow();
+        return;
+      }
+
+      // Se o usuário já digitou uma ideia diretamente
+      if (text.split(/\s+/).length >= 3) {
+        const suggestions = generateMacroSuggestions(text);
+        izaState.suggestions = suggestions;
+        izaState.mode = "awaiting_choice";
+        appendIzaMessage(
+          "bot",
+          `Entendi! Se você quiser transformar isso em uma <strong>Macro Ação</strong>, trouxe 3 sugestões:<ul>` +
+            suggestions.map((s, i) => `<li><strong>${i + 1}.</strong> ${escapeHtml(s)}</li>`).join("") +
+          `</ul><br>Quer seguir com alguma?`,
+          [
+            { label: "Seguir com a 1", value: "pick:0" },
+            { label: "Seguir com a 2", value: "pick:1" },
+            { label: "Seguir com a 3", value: "pick:2" },
+            { label: "Cancelar", value: "cmd:cancelar" }
+          ]
+        );
+        return;
+      }
+
+      appendIzaMessage(
+        "bot",
+        "Não entendi muito bem. Você pode escolher uma opção abaixo ou me dizer uma ideia de Macro Ação:",
+        [
+          { label: "Criar nova Macro Ação", value: "cmd:nova_acao" },
+          { label: "Em aberto", value: "cmd:em_aberto" },
+          { label: "A vencer (30 dias)", value: "cmd:a_vencer" },
+          { label: "Em atraso", value: "cmd:em_atraso" }
+        ]
+      );
+    }
+
+    function izaShowOpenCycles() {
+      const list = expandedCycles.filter(c => c.status === "Pendente");
+      if (list.length === 0) {
+        appendIzaMessage("bot", "Tudo em dia! Não há ciclos em aberto (Pendentes) no momento.");
+        return;
+      }
+      const sample = list.slice(0, 5);
+      appendIzaMessage(
+        "bot",
+        `Encontrei <strong>${list.length}</strong> ciclo(s) <strong>em aberto</strong> (Pendentes):<ul>` +
+          sample.map(c => `<li><strong>${escapeHtml(c.competencia)}</strong> (Venc.: ${escapeHtml(formatDateBR(c.dueDate))}) — ${escapeHtml(c.meta.area)}: ${escapeHtml(c.meta.acaoMacro)}</li>`).join("") +
+        `</ul>${list.length > 5 ? `<small style="color:var(--text-muted)">Mostrando os 5 primeiros de ${list.length}.</small>` : ""}`
+      );
+    }
+
+    function izaShowDueSoonCycles(days = 30) {
+      const today = new Date();
+      const todayFloor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const limit = new Date(todayFloor.getTime() + days * 86400000);
+
+      const list = expandedCycles
+        .filter(c => {
+          if (c.status !== "Pendente") return false;
+          const d = new Date(c.dueDate.getFullYear(), c.dueDate.getMonth(), c.dueDate.getDate());
+          return d >= todayFloor && d <= limit;
+        })
+        .sort((a, b) => a.dueDate - b.dueDate);
+
+      if (list.length === 0) {
+        appendIzaMessage("bot", `Nenhum ciclo pendente vence nos próximos <strong>${days} dias</strong>.`);
+        return;
+      }
+      const sample = list.slice(0, 5);
+      appendIzaMessage(
+        "bot",
+        `Você tem <strong>${list.length}</strong> ciclo(s) <strong>a vencer nos próximos ${days} dias</strong>:<ul>` +
+          sample.map(c => `<li><strong>${escapeHtml(c.competencia)}</strong> (Venc.: ${escapeHtml(formatDateBR(c.dueDate))}) — ${escapeHtml(c.meta.area)}: ${escapeHtml(c.meta.acaoMacro)}</li>`).join("") +
+        `</ul>${list.length > 5 ? `<small style="color:var(--text-muted)">Mostrando os 5 mais próximos de ${list.length}.</small>` : ""}`
+      );
+    }
+
+    function izaShowLateCycles() {
+      const list = expandedCycles
+        .filter(c => c.status === "Fora do Prazo")
+        .sort((a, b) => a.dueDate - b.dueDate);
+
+      if (list.length === 0) {
+        appendIzaMessage("bot", "Ótima notícia! Não há nenhum ciclo <strong>em atraso</strong> (Fora do Prazo).");
+        return;
+      }
+      const sample = list.slice(0, 5);
+      appendIzaMessage(
+        "bot",
+        `Atenção: há <strong>${list.length}</strong> ciclo(s) <strong>em atraso</strong> (Fora do Prazo):<ul>` +
+          sample.map(c => `<li><strong>${escapeHtml(c.competencia)}</strong> (Venc.: ${escapeHtml(formatDateBR(c.dueDate))}) — ${escapeHtml(c.meta.area)}: ${escapeHtml(c.meta.acaoMacro)}</li>`).join("") +
+        `</ul>${list.length > 5 ? `<small style="color:var(--text-muted)">Mostrando os 5 mais antigos de ${list.length}.</small>` : ""}`
+      );
+    }
+
+    async function izaCommitNewMeta() {
+      const d = izaState.draft;
+      if (!d || !d.acaoMacro || !d.safra || !d.area || !d.dataInicio || !d.dataFim) {
+        appendIzaMessage("bot", "Faltam alguns dados para concluir. Vamos recomeçar?", [{ label: "Criar nova Macro Ação", value: "cmd:nova_acao" }]);
+        return;
+      }
+
+      appendIzaMessage("bot", "Gravando sua nova Macro Ação na <strong>Tabela01</strong>...");
+
+      try {
+        const info = await ensureWorkbookResolved(false);
+        const now = new Date();
+        const record = {
+          idAcao: buildSequentialActionId(d.safra, d.area, 1, now),
+          safra: d.safra,
+          area: d.area,
+          subArea: d.subArea || "",
+          acaoMacro: d.acaoMacro,
+          prazoFreq: d.prazoFreq,
+          dataInicio: d.dataInicio,
+          dataFim: d.dataFim,
+          responsavel: currentUser?.username || ""
+        };
+
+        await graphFetch(
+          `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeMainTable)}/rows/add`,
+          "POST",
+          { values: [buildMainRowArray(record)] }
+        );
+
+        await loadAllWorkbookData(false);
+        izaState = { mode: "idle", suggestions: [], draft: {} };
+
+        appendIzaMessage(
+          "bot",
+          `Pronto! Cadastrei na <strong>Tabela01</strong> com o ID:<br><span class="key-code">${escapeHtml(record.idAcao)}</span><br><br>Os ciclos e indicadores já foram atualizados na tela.`,
+          [
+            { label: "Criar outra Macro Ação", value: "cmd:nova_acao" },
+            { label: "Ver em aberto", value: "cmd:em_aberto" }
+          ]
+        );
+      } catch (err) {
+        appendIzaMessage("bot", `Não consegui gravar agora: ${escapeHtml(err.message)}. Tente novamente em instantes.`);
+      }
     }
   </script>
 </body>
