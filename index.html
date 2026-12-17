@@ -498,9 +498,9 @@
       overflow: hidden;
     }
     .iza-header {
-      background: linear-gradient(135deg, #005f29 0%, #007b36 72%, #56a837 100%);
+      background: linear-gradient(90deg, #1b5e2d 0%, #2e7d32 58%, #4d9435 100%);
       color: #ffffff;
-      padding: 0.85rem 1rem;
+      padding: 0.85rem 1.05rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -509,35 +509,89 @@
     .iza-header-info {
       display: flex;
       align-items: center;
-      gap: 0.7rem;
+      gap: 0.8rem;
+      min-width: 0;
     }
-    .iza-avatar {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid rgba(255, 255, 255, 0.85);
-      background: #ffffff;
+    .iza-avatar-wrap {
+      position: relative;
+      width: 46px;
+      height: 46px;
       flex-shrink: 0;
     }
-    .iza-header-info strong { display: block; font-size: 0.95rem; }
-    .iza-header-info small { font-size: 0.74rem; opacity: 0.9; display: flex; align-items: center; gap: 0.3rem; }
-    .iza-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #b8d432; display: inline-block; }
-    .iza-header-actions { display: flex; gap: 0.35rem; }
-    .iza-icon-btn {
-      background: rgba(255, 255, 255, 0.16);
+    .iza-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #b8d432;
+      background: #ffffff;
+      display: block;
+    }
+    .iza-online-badge {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #4ade80;
+      border: 2px solid #1b5e2d;
+    }
+    .iza-title-line {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+    .iza-header-info strong {
+      font-size: 1rem;
+      font-weight: 700;
       color: #ffffff;
+      line-height: 1.2;
+    }
+    .iza-pill {
+      background: rgba(255, 255, 255, 0.2);
+      color: #e6f4ec;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.14rem 0.48rem;
+      border-radius: 5px;
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+    }
+    .iza-header-info small {
+      display: block;
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.92);
+      margin-top: 0.18rem;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .iza-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      flex-shrink: 0;
+    }
+    .iza-icon-btn {
+      background: transparent;
+      color: rgba(255, 255, 255, 0.92);
       border: none;
       border-radius: 6px;
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       padding: 0;
-      font-size: 0.9rem;
+      font-size: 1rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    .iza-icon-btn:hover { background: rgba(255, 255, 255, 0.28); }
+    .iza-icon-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
 
     .iza-messages {
       flex: 1;
@@ -935,22 +989,28 @@
     <img src="Iza.png" alt="Iza" class="iza-fab-avatar" onerror="this.style.visibility='hidden';" />
     <div class="iza-fab-text">
       <strong>Iza</strong>
-      <span>Assistente do Hiper</span>
+      <span>Assistente virtual para planejamento da safra</span>
     </div>
   </button>
 
   <aside id="izaWindow" class="iza-window hidden" aria-label="Assistente virtual Iza">
     <div class="iza-header">
       <div class="iza-header-info">
-        <img src="Iza.png" alt="Iza" class="iza-avatar" onerror="this.style.visibility='hidden';" />
+        <div class="iza-avatar-wrap">
+          <img src="Iza.png" alt="Iza" class="iza-avatar" onerror="this.style.visibility='hidden';" />
+          <span class="iza-online-badge" title="Online"></span>
+        </div>
         <div>
-          <strong>Iza • Assistente do Hiper</strong>
-          <small><span class="iza-status-dot"></span> Online • Metas & Ciclos</small>
+          <div class="iza-title-line">
+            <strong>Iza</strong>
+            <span class="iza-pill">IA RH</span>
+          </div>
+          <small>Assistente virtual para planejamento da safra</small>
         </div>
       </div>
       <div class="iza-header-actions">
         <button type="button" class="iza-icon-btn" onclick="resetIzaConversation()" title="Reiniciar conversa">↻</button>
-        <button type="button" class="iza-icon-btn" onclick="toggleIzaChat(false)" title="Fechar">✕</button>
+        <button type="button" class="iza-icon-btn" onclick="toggleIzaChat(false)" title="Minimizar">⌄</button>
       </div>
     </div>
 
@@ -2291,7 +2351,7 @@
     const IZA_FREQS = ["Mensal", "Bimestral", "Trimestral", "Semestral", "Anual", "Única"];
     let izaInitialized = false;
     let izaState = {
-      mode: "idle", // idle | awaiting_idea | awaiting_choice | collecting_safra | collecting_area | collecting_subarea | collecting_freq | collecting_start | collecting_end | confirming
+      mode: "idle",
       suggestions: [],
       draft: {}
     };
@@ -2350,7 +2410,7 @@
       const capName = firstName ? firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase() : "Hiper";
       appendIzaMessage(
         "bot",
-        `Olá, <strong>${escapeHtml(capName)}</strong>! Eu sou a <strong>Iza</strong>, sua assistente pessoal de Planejamento da Safra.<br><br>Posso ajudar você a <strong>consultar ações em aberto, a vencer ou em atraso</strong>, ou te apoiar a <strong>criar uma nova Macro Ação</strong> com sugestões prontas para cadastrar na <strong>Tabela01</strong>.`,
+        `Olá, <strong>${escapeHtml(capName)}</strong>! Eu sou a <strong>Iza</strong>, sua assistente virtual para planejamento da safra.<br><br>Posso ajudar você a <strong>consultar ações em aberto, a vencer ou em atraso</strong>, ou te apoiar a <strong>criar uma nova Macro Ação</strong> com sugestões prontas para cadastrar na <strong>Tabela01</strong>.`,
         [
           { label: "Criar nova Macro Ação", value: "cmd:nova_acao" },
           { label: "Ver em aberto", value: "cmd:em_aberto" },
@@ -2536,7 +2596,6 @@
         return;
       }
 
-      // Fluxo de criação de Macro Ação
       if (izaState.mode === "awaiting_idea") {
         const suggestions = generateMacroSuggestions(text);
         izaState.suggestions = suggestions;
@@ -2686,7 +2745,6 @@
         return;
       }
 
-      // Modo livre (consultas e detecção de intenção)
       if (lower.includes("atras") || lower.includes("vencid") || lower.includes("fora do prazo")) {
         izaShowLateCycles();
         return;
@@ -2704,7 +2762,6 @@
         return;
       }
 
-      // Se o usuário já digitou uma ideia diretamente
       if (text.split(/\s+/).length >= 3) {
         const suggestions = generateMacroSuggestions(text);
         izaState.suggestions = suggestions;
