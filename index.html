@@ -374,7 +374,7 @@
             <option value="">Todas as Áreas</option>
           </select>
           <input type="text" id="filterSearch" placeholder="Buscar por ID, ação macro ou responsável..." oninput="renderRowsTable()" />
-          <button class="btn-outline" onclick="loadExcelRows()">↻ Sincronizar</button>
+          <button class="btn-outline" onclick="loadExcelRows(true)">↻ Sincronizar Planilha</button>
         </div>
 
         <div class="table-wrapper">
@@ -390,7 +390,7 @@
               </tr>
             </thead>
             <tbody id="excelRowsBody">
-              <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:2rem;">Carregando planilha...</td></tr>
+              <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:2rem;">Clique em "Sincronizar Planilha" ou aguarde a leitura.</td></tr>
             </tbody>
           </table>
         </div>
@@ -403,7 +403,6 @@
       clientId: "92b0526e-e8f0-4cca-a711-b557e5c15fbc",
       tenantId: "ca4b9034-c4ac-4ca2-b97e-1e57700b0d20",
 
-      // Link atualizado da planilha no SharePoint
       workbookUrl: "https://valedotijuco.sharepoint.com/sites/PBI-RH/Documentos%20Compartilhados/General/Planejamento%20Safra/Planejamento%20Safra.xlsx?web=1",
       siteHostname: "valedotijuco.sharepoint.com",
       siteServerRelativePath: "/sites/PBI-RH",
@@ -442,6 +441,7 @@
     let sheetRows = [];
     let actionRowCounter = 0;
     let batchTimestamp = new Date();
+    let isSyncingSheet = false;
 
     function sanitizeSegment(str, fallback = "NA") {
       const cleaned = String(str || "")
@@ -668,7 +668,10 @@
       badge.classList.remove("hidden");
 
       refreshActionIdsPreview();
-      await loadExcelRows();
+      hideBanner();
+
+      // Carrega a planilha em segundo plano sem travar a interface
+      loadExcelRows(false).catch(() => {});
     }
 
     async function getAccessToken() {
@@ -705,7 +708,7 @@
 
       const response = await withTimeout(
         fetch(url, options),
-        20000,
+        15000,
         "Tempo limite na chamada ao Microsoft Graph."
       );
 
@@ -720,7 +723,6 @@
       try {
         const parsed = new URL(urlStr);
         let fullPath = decodeURIComponent(parsed.pathname);
-        // Remove "/sites/<site>/Documentos Compartilhados/" ou "/sites/<site>/Shared Documents/"
         fullPath = fullPath.replace(/^\/sites\/[^/]+\/(Documentos%20Compartilhados|Documentos Compartilhados|Shared%20Documents|Shared Documents)\//i, "");
         return fullPath.replace(/^\/+/, "");
       } catch {
@@ -728,10 +730,10 @@
       }
     }
 
-    async function ensureWorkbookResolved() {
-      if (driveItemInfo) return driveItemInfo;
+    async function ensureWorkbookResolved(forceRefresh = false) {
+      if (driveItemInfo && !forceRefresh) return driveItemInfo;
 
-      showBanner("Localizando planilha Excel no SharePoint via Microsoft Graph...", "info");
+      console.log("[Graph] Resolvendo site e planilha...");
       const site = await graphFetch(
         `https://graph.microsoft.com/v1.0/sites/${CONFIG.siteHostname}:${CONFIG.siteServerRelativePath}`
       );
@@ -756,7 +758,7 @@
       );
       const tables = tablesRes.value || [];
       if (tables.length === 0) {
-        throw new Error(`Nenhuma Tabela Excel formatada foi encontrada em "${item.name}". Crie uma Tabela (Ctrl+T) na planilha.`);
+        throw new Error(`Nenhuma Tabela Excel formatada foi encontrada em "${item.name}". Converta o intervalo em Tabela no Excel.`);
       }
 
       const matchedTable = tables.find(t => normKey(t.name) === normKey(CONFIG.tableName)) || tables[0];
@@ -771,6 +773,7 @@
       tag.textContent = `📊 ${item.name} (${activeTableName})`;
       tag.classList.remove("hidden");
 
+      console.log("[Graph] Planilha pronta:", { item, activeTableName, tableColumns });
       return driveItemInfo;
     }
 
@@ -794,9 +797,15 @@
       });
     }
 
-    async function loadExcelRows() {
+    async function loadExcelRows(showProgressBanner = true) {
+      if (isSyncingSheet) return;
+      isSyncingSheet = true;
+      if (showProgressBanner) {
+        showBanner("Sincronizando linhas da planilha Excel...", "info");
+      }
+
       try {
-        const info = await ensureWorkbookResolved();
+        const info = await ensureWorkbookResolved(showProgressBanner);
         const rowsRes = await graphFetch(
           `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeTableName)}/rows`
         );
@@ -832,11 +841,14 @@
 
         document.getElementById("kpiTotal").textContent = sheetRows.length;
         renderRowsTable();
-        hideBanner();
+        if (showProgressBanner) hideBanner();
       } catch (err) {
+        console.error("[Graph] Falha ao sincronizar planilha:", err);
         document.getElementById("excelRowsBody").innerHTML =
           `<tr><td colspan="6" style="text-align:center; color:#fca5a5; padding:2rem;">${escapeHtml(err.message)}</td></tr>`;
-        showBanner("Erro ao acessar a planilha Excel: " + err.message, "error");
+        showBanner("Aviso na leitura da planilha Excel: " + err.message, "error");
+      } finally {
+        isSyncingSheet = false;
       }
     }
 
@@ -867,7 +879,7 @@
       btn.textContent = "Gravando na Planilha...";
 
       try {
-        const info = await ensureWorkbookResolved();
+        const info = await ensureWorkbookResolved(false);
         const rowsToAdd = batchItems.map(buildRowArrayForTable);
 
         await graphFetch(
@@ -877,7 +889,7 @@
         );
 
         resetBatchForm();
-        await loadExcelRows();
+        await loadExcelRows(false);
         showBanner(`${batchItems.length} ação(ões) gravada(s) na planilha Excel com sucesso!`, "success");
       } catch (err) {
         showBanner("Erro ao gravar na planilha Excel: " + err.message, "error");
