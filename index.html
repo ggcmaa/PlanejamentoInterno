@@ -396,6 +396,25 @@
       width: 100%;
     }
 
+    .row-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+    .edit-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 1.15rem;
+      margin-bottom: 1.15rem;
+    }
+    .edit-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+      flex-wrap: wrap;
+    }
+
     #statusBanner {
       padding: 0.75rem 1rem;
       border-radius: 8px;
@@ -458,6 +477,7 @@
         <button id="tabBtnCadastro" class="tab-btn active" onclick="switchTab('cadastro')">Cadastro de Metas Macro</button>
         <button id="tabBtnCiclos" class="tab-btn" onclick="switchTab('ciclos')">Ciclos & Apontamentos</button>
         <button id="tabBtnIndicadores" class="tab-btn" onclick="switchTab('indicadores')">Indicadores</button>
+        <button id="tabBtnGerenciar" class="tab-btn" onclick="switchTab('gerenciar')">Editar / Excluir Metas</button>
       </div>
 
       <!-- ABA 1: CADASTRO EM LOTE -->
@@ -598,6 +618,99 @@
               </thead>
               <tbody id="indicatorsAreaBody">
                 <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:1.5rem;">Sem dados para exibir.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 4: EDITAR / EXCLUIR METAS MACRO -->
+      <section id="tabGerenciar" class="hidden">
+        <div class="card">
+          <h2>Editar ou Excluir Metas Macro</h2>
+          <p class="sub">Altere informações das metas cadastradas ou remova linhas indesejadas. Alterações de período ou periodicidade recalculam os ciclos automaticamente.</p>
+
+          <div id="editMetaPanel" class="edit-panel hidden">
+            <div class="edit-panel-header">
+              <span class="action-seq-badge" id="editMetaIdBadge">Editando: —</span>
+              <button type="button" class="btn-outline btn-sm" onclick="cancelEditMeta()">Cancelar Edição</button>
+            </div>
+            <form id="editMetaForm" onsubmit="saveEditedMeta(event)">
+              <input type="hidden" id="editRowIndex" />
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="editSafra">Safra *</label>
+                  <select id="editSafra" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="editArea">Área *</label>
+                  <select id="editArea" required></select>
+                </div>
+                <div class="form-group">
+                  <label for="editSubArea">SubÁrea</label>
+                  <input type="text" id="editSubArea" />
+                </div>
+                <div class="form-group">
+                  <label for="editPrazoFreq">Periodicidade *</label>
+                  <select id="editPrazoFreq" required>
+                    <option value="Mensal">Mensal</option>
+                    <option value="Bimestral">Bimestral</option>
+                    <option value="Trimestral">Trimestral</option>
+                    <option value="Semestral">Semestral</option>
+                    <option value="Anual">Anual</option>
+                    <option value="Única">Única</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="editDataInicio">Data de Início *</label>
+                  <input type="date" id="editDataInicio" required />
+                </div>
+                <div class="form-group">
+                  <label for="editDataFim">Data de Encerramento *</label>
+                  <input type="date" id="editDataFim" required />
+                </div>
+                <div class="form-group full">
+                  <label for="editAcaoMacro">Ação Macro *</label>
+                  <textarea id="editAcaoMacro" required></textarea>
+                </div>
+              </div>
+              <div class="form-actions">
+                <div></div>
+                <div class="right-actions">
+                  <button type="button" class="btn-outline" onclick="cancelEditMeta()">Cancelar</button>
+                  <button type="submit" id="btnSalvarEdicaoMeta">Salvar Alterações</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="toolbar">
+            <select id="manageFilterSafra" onchange="renderManageTable()">
+              <option value="">Todas as Safras</option>
+            </select>
+            <select id="manageFilterArea" onchange="renderManageTable()">
+              <option value="">Todas as Áreas</option>
+            </select>
+            <input type="text" id="manageFilterSearch" placeholder="Buscar por ID Acao, subárea, ação macro ou responsável..." oninput="renderManageTable()" />
+            <button class="btn-outline" onclick="loadAllWorkbookData(true)">↻ Sincronizar</button>
+          </div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID Acao</th>
+                  <th>Safra / Área</th>
+                  <th>SubÁrea</th>
+                  <th>Ação Macro</th>
+                  <th>Periodicidade</th>
+                  <th>Período</th>
+                  <th>Responsável</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="manageMetasBody">
+                <tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:2rem;">Carregando metas macro...</td></tr>
               </tbody>
             </table>
           </div>
@@ -809,6 +922,10 @@
       populateSelect("inpArea", CONFIG.areas, "Selecione a Área...", false);
       populateSelect("filterSafra", CONFIG.safras, "Todas as Safras", false);
       populateSelect("filterArea", CONFIG.areas, "Todas as Áreas", false);
+      populateSelect("manageFilterSafra", CONFIG.safras, "Todas as Safras", false);
+      populateSelect("manageFilterArea", CONFIG.areas, "Todas as Áreas", false);
+      populateSelect("editSafra", CONFIG.safras, "Selecione a Safra...", false);
+      populateSelect("editArea", CONFIG.areas, "Selecione a Área...", false);
       document.getElementById("inpSafra").value = CONFIG.safras[0];
       resetBatchForm();
     }
@@ -1083,6 +1200,15 @@
       return `${d}/${m}/${y}`;
     }
 
+    function formatDateISOInput(val) {
+      const dt = parseExcelDate(val);
+      if (!dt) return "";
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const d = String(dt.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
     function buildMainRowArray(record) {
       return mainTableColumns.map(colName => {
         const k = normKey(colName);
@@ -1223,6 +1349,7 @@
       expandedCycles = result;
       renderCyclesTable();
       renderIndicators();
+      renderManageTable();
     }
 
     async function loadAllWorkbookData(showProgressBanner = true) {
@@ -1238,7 +1365,7 @@
         const mainRes = await graphFetch(
           `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeMainTable)}/rows`
         );
-        const mainRaw = (mainRes.value || []).map(r => r.values?.[0] || []);
+        const mainRaw = mainRes.value || [];
 
         const mIdx = {};
         mainTableColumns.forEach((c, i) => {
@@ -1264,8 +1391,10 @@
         });
 
         mainRows = mainRaw
-          .filter(vals => vals.some(v => String(v ?? "").trim() !== ""))
-          .map(vals => ({
+          .map((rowObj, idx) => ({ vals: rowObj.values?.[0] || [], rowIndex: idx }))
+          .filter(item => item.vals.some(v => String(v ?? "").trim() !== ""))
+          .map(({ vals, rowIndex }) => ({
+            rowIndex,
             idAcao: String(vals[mIdx.idAcao] ?? "").trim(),
             safra: String(vals[mIdx.safra] ?? "").trim(),
             area: String(vals[mIdx.area] ?? "").trim(),
@@ -1454,6 +1583,164 @@
       }
     }
 
+    function openEditMeta(rowIndex) {
+      const meta = mainRows.find(r => r.rowIndex === rowIndex);
+      if (!meta) return;
+
+      document.getElementById("editRowIndex").value = String(meta.rowIndex);
+      document.getElementById("editMetaIdBadge").textContent = `Editando: ${meta.idAcao}`;
+
+      const safraSel = document.getElementById("editSafra");
+      if (meta.safra && !Array.from(safraSel.options).some(o => o.value === meta.safra)) {
+        const opt = document.createElement("option");
+        opt.value = meta.safra;
+        opt.textContent = meta.safra;
+        safraSel.appendChild(opt);
+      }
+      safraSel.value = meta.safra;
+
+      const areaSel = document.getElementById("editArea");
+      if (meta.area && !Array.from(areaSel.options).some(o => o.value === meta.area)) {
+        const opt = document.createElement("option");
+        opt.value = meta.area;
+        opt.textContent = meta.area;
+        areaSel.appendChild(opt);
+      }
+      areaSel.value = meta.area;
+
+      document.getElementById("editSubArea").value = meta.subArea || "";
+      document.getElementById("editPrazoFreq").value = meta.prazoFreq || "Mensal";
+      document.getElementById("editDataInicio").value = formatDateISOInput(meta.dataInicio);
+      document.getElementById("editDataFim").value = formatDateISOInput(meta.dataFim);
+      document.getElementById("editAcaoMacro").value = meta.acaoMacro || "";
+
+      const panel = document.getElementById("editMetaPanel");
+      panel.classList.remove("hidden");
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function cancelEditMeta() {
+      document.getElementById("editMetaForm").reset();
+      document.getElementById("editRowIndex").value = "";
+      document.getElementById("editMetaPanel").classList.add("hidden");
+    }
+
+    async function saveEditedMeta(event) {
+      event.preventDefault();
+      const rowIndex = Number(document.getElementById("editRowIndex").value);
+      const original = mainRows.find(r => r.rowIndex === rowIndex);
+      if (!original || Number.isNaN(rowIndex)) return;
+
+      const updated = {
+        ...original,
+        safra: document.getElementById("editSafra").value,
+        area: document.getElementById("editArea").value,
+        subArea: document.getElementById("editSubArea").value.trim(),
+        prazoFreq: document.getElementById("editPrazoFreq").value,
+        dataInicio: document.getElementById("editDataInicio").value,
+        dataFim: document.getElementById("editDataFim").value,
+        acaoMacro: document.getElementById("editAcaoMacro").value.trim()
+      };
+
+      const btn = document.getElementById("btnSalvarEdicaoMeta");
+      btn.disabled = true;
+      btn.textContent = "Salvando...";
+      showBanner(`Atualizando meta ${original.idAcao}...`, "info");
+
+      try {
+        const info = await ensureWorkbookResolved(false);
+        const rowValues = buildMainRowArray(updated);
+
+        await graphFetch(
+          `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeMainTable)}/rows/itemAt(index=${rowIndex})`,
+          "PATCH",
+          { values: [rowValues] }
+        );
+
+        cancelEditMeta();
+        await loadAllWorkbookData(false);
+        showBanner(`Meta ${original.idAcao} atualizada com sucesso!`, "success");
+      } catch (err) {
+        showBanner("Erro ao salvar edição: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Salvar Alterações";
+      }
+    }
+
+    async function deleteMetaRow(rowIndex, idAcao) {
+      const ok = window.confirm(`Deseja realmente excluir a meta "${idAcao}"? Esta ação remove a linha da planilha.`);
+      if (!ok) return;
+
+      showBanner(`Excluindo meta ${idAcao}...`, "info");
+
+      try {
+        const info = await ensureWorkbookResolved(false);
+        await graphFetch(
+          `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeMainTable)}/rows/itemAt(index=${rowIndex})`,
+          "DELETE"
+        );
+
+        if (Number(document.getElementById("editRowIndex").value) === rowIndex) {
+          cancelEditMeta();
+        }
+
+        await loadAllWorkbookData(false);
+        showBanner(`Meta "${idAcao}" excluída com sucesso.`, "success");
+      } catch (err) {
+        showBanner("Erro ao excluir meta: " + err.message, "error");
+      }
+    }
+
+    function renderManageTable() {
+      const fSafra = document.getElementById("manageFilterSafra")?.value || "";
+      const fArea = document.getElementById("manageFilterArea")?.value || "";
+      const fSearch = (document.getElementById("manageFilterSearch")?.value || "").toLowerCase();
+
+      const list = mainRows.filter(m => {
+        if (fSafra && m.safra !== fSafra) return false;
+        if (fArea && m.area !== fArea) return false;
+        if (fSearch) {
+          const hay = `${m.idAcao} ${m.safra} ${m.area} ${m.subArea} ${m.acaoMacro} ${m.prazoFreq} ${m.responsavel}`.toLowerCase();
+          if (!hay.includes(fSearch)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("manageMetasBody");
+      if (!tbody) return;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:2rem;">Nenhuma meta macro encontrada.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(m => {
+        const dtIni = parseExcelDate(m.dataInicio);
+        const dtFim = parseExcelDate(m.dataFim);
+        return `
+          <tr>
+            <td><span class="key-code">${escapeHtml(m.idAcao || "—")}</span></td>
+            <td>
+              <strong>${escapeHtml(m.safra || "—")}</strong><br>
+              <small style="color:var(--text-muted)">${escapeHtml(m.area || "—")}</small>
+            </td>
+            <td>${escapeHtml(m.subArea || "—")}</td>
+            <td>${escapeHtml(m.acaoMacro || "—")}</td>
+            <td><span class="badge badge-freq">${escapeHtml(m.prazoFreq || "—")}</span></td>
+            <td>${escapeHtml(formatDateBR(dtIni))} a ${escapeHtml(formatDateBR(dtFim))}</td>
+            <td>${escapeHtml(m.responsavel || "—")}</td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn-outline btn-sm" onclick="openEditMeta(${m.rowIndex})">Editar</button>
+                <button type="button" class="btn-danger" onclick="deleteMetaRow(${m.rowIndex}, '${escapeHtml(m.idAcao)}')">Excluir</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
     function statusBadgeClass(status) {
       if (status === "Realizado") return "badge-done";
       if (status === "Fora do Prazo") return "badge-late";
@@ -1579,12 +1866,15 @@
       document.getElementById("tabCadastro").classList.toggle("hidden", tab !== "cadastro");
       document.getElementById("tabCiclos").classList.toggle("hidden", tab !== "ciclos");
       document.getElementById("tabIndicadores").classList.toggle("hidden", tab !== "indicadores");
+      document.getElementById("tabGerenciar").classList.toggle("hidden", tab !== "gerenciar");
 
       document.getElementById("tabBtnCadastro").classList.toggle("active", tab === "cadastro");
       document.getElementById("tabBtnCiclos").classList.toggle("active", tab === "ciclos");
       document.getElementById("tabBtnIndicadores").classList.toggle("active", tab === "indicadores");
+      document.getElementById("tabBtnGerenciar").classList.toggle("active", tab === "gerenciar");
 
       if (tab === "indicadores") renderIndicators();
+      if (tab === "gerenciar") renderManageTable();
     }
 
     function populateSelect(id, itemsCollection, defaultLabel, shouldSort = true) {
