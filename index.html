@@ -36,7 +36,6 @@
       --border-color: #d6e2da;
       --accent: #007b36;
       --accent-hover: #005f29;
-      --accent-lime: #a6ce39;
       --cmaa-gradient: linear-gradient(90deg, #b8d432 0%, #56a837 52%, #007b36 100%);
       --text-main: #132219;
       --text-muted: #55695d;
@@ -618,7 +617,6 @@
       siteServerRelativePath: "/sites/PBI-RH",
       workbookDrivePath: "General/Planejamento Safra/Planejamento Safra.xlsx",
 
-      // Tabela principal (cadastro de metas macro) e Tabela2 (apontamentos/execução)
       mainTableName: "TabelaPlanejamento",
       trackingTableName: "Tabela2",
 
@@ -656,7 +654,7 @@
 
     let activeTrackingTable = CONFIG.trackingTableName;
     let trackingTableColumns = [];
-    let trackingMap = new Map(); // chave (ex: ID_ACAO_C01) -> registro da Tabela2
+    let trackingMap = new Map();
 
     let expandedCycles = [];
     let actionRowCounter = 0;
@@ -783,13 +781,14 @@
       const cards = document.querySelectorAll("#actionsContainer .action-item-card");
 
       cards.forEach((card, idx) => {
+        const seq = idx + 1;
         const badge = card.querySelector('[data-role="idPreview"]');
         const removeBtn = card.querySelector(".btn-danger");
         if (removeBtn) removeBtn.classList.toggle("hidden", cards.length === 1);
         if (badge) {
           badge.textContent = safra && area
-            ? `ID: ${buildSequentialActionId(safra, area, idx + 1, dateObj)}`
-            : `Seq. #${String(getLastSequenceFromMainTable() + idx + 1).padStart(3, "0")} (selecione Safra e Área)`;
+            ? `ID: ${buildSequentialActionId(safra, area, seq, dateObj)}`
+            : `Seq. #${String(getLastSequenceFromMainTable() + seq).padStart(3, "0")} (selecione Safra e Área)`;
         }
       });
     }
@@ -1034,38 +1033,54 @@
     }
 
     function parseExcelDate(val) {
-      if (!val && val !== 0) return null;
-      if (typeof val === "number" && val > 20000) {
-        const utcDays = Math.floor(val - 25569);
-        const d = new Date(utcDays * 86400 * 1000);
-        return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+      if (val === null || val === undefined || val === "") return null;
+
+      // 1. Número serial do Excel (ex.: 46478) ou string numérica pura
+      const numericCandidate = typeof val === "number"
+        ? val
+        : (/^\d{4,6}(\.\d+)?$/.test(String(val).trim()) ? Number(String(val).trim()) : NaN);
+
+      if (!Number.isNaN(numericCandidate) && numericCandidate > 20000 && numericCandidate < 80000) {
+        const excelEpochUtcMs = Date.UTC(1899, 11, 30);
+        const dt = new Date(excelEpochUtcMs + Math.floor(numericCandidate) * 86400000);
+        const year = dt.getUTCFullYear();
+        if (year >= 1950 && year <= 2100) {
+          return new Date(year, dt.getUTCMonth(), dt.getUTCDate());
+        }
+        return null;
       }
+
       const s = String(val).trim();
-      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
-        const [y, m, d] = s.slice(0, 10).split("-").map(Number);
-        return new Date(y, m - 1, d);
+
+      // 2. ISO YYYY-MM-DD
+      const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        const y = Number(isoMatch[1]);
+        const m = Number(isoMatch[2]);
+        const d = Number(isoMatch[3]);
+        if (y >= 1950 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return new Date(y, m - 1, d);
+        }
+        return null;
       }
-      if (/^\d{2}\/\d{2}\/\d{4}/.test(s)) {
-        const [d, m, y] = s.slice(0, 10).split("/").map(Number);
-        return new Date(y, m - 1, d);
+
+      // 3. Formato BR DD/MM/YYYY
+      const brMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (brMatch) {
+        const d = Number(brMatch[1]);
+        const m = Number(brMatch[2]);
+        const y = Number(brMatch[3]);
+        if (y >= 1950 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return new Date(y, m - 1, d);
+        }
+        return null;
       }
-      const parsed = new Date(s);
-      if (!Number.isNaN(parsed.getTime())) {
-        return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
-      }
+
       return null;
     }
 
-    function formatISO(dateObj) {
-      if (!dateObj) return "";
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
-
     function formatDateBR(dateObj) {
-      if (!dateObj) return "—";
+      if (!dateObj || Number.isNaN(dateObj.getTime())) return "—";
       const d = String(dateObj.getDate()).padStart(2, "0");
       const m = String(dateObj.getMonth() + 1).padStart(2, "0");
       const y = dateObj.getFullYear();
@@ -1121,9 +1136,8 @@
 
       const list = [];
       if (isUnica) {
-        const chave = buildCycleKey(meta.idAcao, 1);
         list.push({
-          chave,
+          chave: buildCycleKey(meta.idAcao, 1),
           idAcao: meta.idAcao,
           cycleIndex: 1,
           cicloLabel: `Única (${formatDateBR(safeEnd)})`,
@@ -1134,15 +1148,15 @@
       }
 
       let idx = 1;
+      const maxCycles = 120;
       let cursor = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
       const limit = new Date(safeEnd.getFullYear(), safeEnd.getMonth(), 1);
 
-      while (cursor <= limit) {
+      while (cursor <= limit && idx <= maxCycles) {
         const y = cursor.getFullYear();
         const m = cursor.getMonth() + 1;
         const mm = String(m).padStart(2, "0");
 
-        // Data de encerramento do ciclo: último dia do período ou safeEnd
         const periodEndMonth = (m - 1) + (stepMonths - 1);
         const cycleEndCandidate = new Date(y, periodEndMonth + 1, 0);
         const dueDate = cycleEndCandidate > safeEnd ? new Date(safeEnd.getTime()) : cycleEndCandidate;
@@ -1225,7 +1239,6 @@
       try {
         const info = await ensureWorkbookResolved(showProgressBanner);
 
-        // 1. Lê tabela principal
         const mainRes = await graphFetch(
           `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeMainTable)}/rows`
         );
@@ -1253,14 +1266,13 @@
             subArea: String(vals[mIdx.subArea] ?? "").trim(),
             acaoMacro: String(vals[mIdx.acaoMacro] ?? "").trim(),
             prazoFreq: String(vals[mIdx.prazoFreq] ?? "").trim(),
-            dataInicio: String(vals[mIdx.dataInicio] ?? "").trim(),
-            dataFim: String(vals[mIdx.dataFim] ?? "").trim(),
+            dataInicio: vals[mIdx.dataInicio] ?? "",
+            dataFim: vals[mIdx.dataFim] ?? "",
             responsavel: String(vals[mIdx.responsavel] ?? "").trim()
           }));
 
         refreshActionIdsPreview();
 
-        // 2. Lê Tabela2 (se existir)
         trackingMap.clear();
         try {
           const trackRes = await graphFetch(
@@ -1291,7 +1303,7 @@
             });
           });
         } catch {
-          // Caso Tabela2 ainda não exista no arquivo, será criada no primeiro apontamento
+          // Tabela2 ainda não criada
         }
 
         rebuildExpandedCycles();
@@ -1318,17 +1330,12 @@
         return;
       }
 
-      // Cria a Tabela2 na primeira gravação caso ainda não esteja convertida em tabela no Excel
       const created = await graphFetch(
         `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/add`,
         "POST",
-        {
-          address: "A1:G1",
-          hasHeaders: true
-        }
+        { address: "A1:G1", hasHeaders: true }
       );
 
-      // Renomeia para Tabela2 e define cabeçalhos padrão
       await graphFetch(
         `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${created.id}`,
         "PATCH",
