@@ -372,6 +372,7 @@
       display: inline-block;
       white-space: nowrap;
     }
+    .badge-freq { background: #e8f2fc; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .badge-done { background: var(--success-bg); color: var(--success-text); border: 1px solid #bbf7d0; }
     .badge-pend { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fde68a; }
     .badge-late { background: var(--late-bg); color: var(--late-text); border: 1px solid #fecaca; }
@@ -385,15 +386,20 @@
       font-size: 0.8rem;
       font-weight: 600;
     }
-    .obs-input {
+    . feito-input {
       background: #ffffff;
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 0.36rem 0.55rem;
+      padding: 0.38rem 0.58rem;
       border-radius: 6px;
       font-size: 0.8rem;
-      min-width: 165px;
+      min-width: 220px;
       width: 100%;
+    }
+    .feito-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 123, 54, 0.12);
     }
 
     .row-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
@@ -525,7 +531,7 @@
       <section id="tabCiclos" class="hidden">
         <div class="card">
           <h2>Ciclos Desmembrados & Apontamentos</h2>
-          <p class="sub">As metas macro são desmembradas por periodicidade e período (início ao fim). Cada ciclo possui chave sequencial vinculada ao <strong>ID Acao</strong> para registro de andamento.</p>
+          <p class="sub">Informe o status (<strong>Pendente</strong> ou <strong>Realizado</strong>) e descreva obrigatoriamente em <strong>O que foi feito?</strong> o que está sendo feito para atingir o acompanhamento. O status <strong>Fora do Prazo</strong> é calculado automaticamente quando vencido e não realizado.</p>
 
           <div class="toolbar">
             <select id="filterSafra" onchange="renderCyclesTable()">
@@ -540,7 +546,7 @@
               <option value="Realizado">Realizado</option>
               <option value="Fora do Prazo">Fora do Prazo</option>
             </select>
-            <input type="text" id="filterSearch" placeholder="Buscar por chave, ID Acao, ação macro ou responsável..." oninput="renderCyclesTable()" />
+            <input type="text" id="filterSearch" placeholder="Buscar por chave, ID Acao, competência, ação macro ou responsável..." oninput="renderCyclesTable()" />
             <button class="btn-outline" onclick="loadAllWorkbookData(true)">↻ Sincronizar</button>
           </div>
 
@@ -550,11 +556,11 @@
                 <tr>
                   <th>Chave</th>
                   <th>ID Acao</th>
-                  <th>Ciclo / Vencimento</th>
+                  <th>Competência / Venc.</th>
                   <th>Safra / Área</th>
                   <th>Ação Macro</th>
                   <th>Status</th>
-                  <th>Observação</th>
+                  <th>O que foi feito? *</th>
                   <th>Ação</th>
                 </tr>
               </thead>
@@ -593,7 +599,7 @@
 
         <div class="card">
           <h2>Progresso Geral dos Ciclos</h2>
-          <p class="sub">Distribuição consolidada entre o que já foi concluído, o que está pendente dentro do prazo e o que está fora do prazo.</p>
+          <p class="sub">Distribuição consolidada entre o que já foi concluído, o que está pendente dentro do prazo e o que está fora do prazo (calculado automaticamente).</p>
           <div class="progress-track">
             <div id="barDone" class="progress-done" style="width:0%"></div>
             <div id="barPend" class="progress-pend" style="width:0%"></div>
@@ -1138,7 +1144,7 @@
         );
         trackingTableColumns = (trackColsRes.value || []).map(c => c.name);
       } else {
-        trackingTableColumns = ["Chave", "ID Acao", "Ciclo", "Status", "Observacao", "Atualizado Por", "Data Atualizacao"];
+        trackingTableColumns = ["Chave", "ID Acao", "Competencia", "Status", "O que foi feito?", "Atualizado Por", "Data Atualizacao"];
       }
 
       const tag = document.getElementById("workbookTag");
@@ -1230,9 +1236,11 @@
         const k = normKey(colName);
         if (k.includes("chave") || k === "key") return entry.chave;
         if (k.includes("idacao") || k === "id") return entry.idAcao;
-        if (k.includes("ciclo")) return entry.ciclo;
-        if (k.includes("status") || k.includes("situacao")) return entry.status;
-        if (k.includes("obs") || k.includes("observacao")) return entry.observacao;
+        if (k.includes("competencia") || k.includes("ciclo")) return entry.competencia;
+        if (k.includes("status") || k.includes("situacao")) return entry.statusEscolhido;
+        if (k.includes("oque foifeito") || k.includes("oquefoifeito") || k.includes("feito") || k.includes("obs") || k.includes("observacao")) {
+          return entry.oQueFoiFeito;
+        }
         if (k.includes("responsavel") || k.includes("usuario") || k.includes("por")) return entry.atualizadoPor;
         if (k.includes("data")) return entry.dataAtualizacao;
         return "";
@@ -1258,10 +1266,13 @@
 
       const list = [];
       if (isUnica) {
+        const mm = String(safeEnd.getMonth() + 1).padStart(2, "0");
+        const yyyy = safeEnd.getFullYear();
         list.push({
           chave: buildCycleKey(meta.idAcao, 1),
           idAcao: meta.idAcao,
           cycleIndex: 1,
+          competencia: `${mm}/${yyyy}`,
           cicloLabel: `Única (${formatDateBR(safeEnd)})`,
           dueDate: safeEnd,
           meta
@@ -1283,16 +1294,27 @@
         const cycleEndCandidate = new Date(y, periodEndMonth + 1, 0);
         const dueDate = cycleEndCandidate > safeEnd ? new Date(safeEnd.getTime()) : cycleEndCandidate;
 
+        let competencia = `${mm}/${y}`;
         let cicloLabel = `${mm}/${y}`;
-        if (stepMonths === 2) cicloLabel = `${Math.ceil(m / 2)}º Bim/${y}`;
-        else if (stepMonths === 3) cicloLabel = `${Math.ceil(m / 3)}º Trim/${y}`;
-        else if (stepMonths === 6) cicloLabel = `${m <= 6 ? 1 : 2}º Sem/${y}`;
-        else if (stepMonths === 12) cicloLabel = `Ano ${y}`;
+        if (stepMonths === 2) {
+          competencia = `${Math.ceil(m / 2)}º Bim/${y}`;
+          cicloLabel = competencia;
+        } else if (stepMonths === 3) {
+          competencia = `${Math.ceil(m / 3)}º Trim/${y}`;
+          cicloLabel = competencia;
+        } else if (stepMonths === 6) {
+          competencia = `${m <= 6 ? 1 : 2}º Sem/${y}`;
+          cicloLabel = competencia;
+        } else if (stepMonths === 12) {
+          competencia = `${y}`;
+          cicloLabel = `Ano ${y}`;
+        }
 
         list.push({
           chave: buildCycleKey(meta.idAcao, idx),
           idAcao: meta.idAcao,
           cycleIndex: idx,
+          competencia,
           cicloLabel,
           dueDate,
           meta
@@ -1307,14 +1329,19 @@
 
     function computeEffectiveStatus(cycleObj) {
       const saved = trackingMap.get(cycleObj.chave);
-      if (saved && normKey(saved.status) === "realizado") {
+      const chosenRaw = saved?.status || "";
+      const chosenNorm = normKey(chosenRaw);
+
+      if (chosenNorm === "realizado") {
         return {
-          status: "Realizado",
-          observacao: saved.observacao || "",
-          rowIndex: saved.rowIndex ?? null
+          statusEscolhido: "Realizado",
+          statusExibido: "Realizado",
+          oQueFoiFeito: saved?.oQueFoiFeito || "",
+          rowIndex: saved?.rowIndex ?? null
         };
       }
 
+      const statusEscolhido = chosenNorm === "pendente" ? "Pendente" : "Pendente";
       const today = new Date();
       const todayFloor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
       const dueFloor = new Date(
@@ -1325,8 +1352,9 @@
 
       const isLate = dueFloor < todayFloor;
       return {
-        status: isLate ? "Fora do Prazo" : "Pendente",
-        observacao: saved?.observacao || "",
+        statusEscolhido,
+        statusExibido: isLate ? "Fora do Prazo" : "Pendente",
+        oQueFoiFeito: saved?.oQueFoiFeito || "",
         rowIndex: saved?.rowIndex ?? null
       };
     }
@@ -1340,8 +1368,9 @@
           const st = computeEffectiveStatus(c);
           result.push({
             ...c,
-            status: st.status,
-            observacao: st.observacao,
+            statusEscolhido: st.statusEscolhido,
+            status: st.statusExibido,
+            oQueFoiFeito: st.oQueFoiFeito,
             trackingRowIndex: st.rowIndex
           });
         });
@@ -1419,9 +1448,11 @@
             const k = normKey(c);
             if (k.includes("chave") || k === "key") tIdx.chave = i;
             else if (k.includes("idacao") || k === "id") tIdx.idAcao = i;
-            else if (k.includes("ciclo")) tIdx.ciclo = i;
+            else if (k.includes("competencia") || k.includes("ciclo")) tIdx.competencia = i;
             else if (k.includes("status") || k.includes("situacao")) tIdx.status = i;
-            else if (k.includes("obs") || k.includes("observacao")) tIdx.observacao = i;
+            else if (k.includes("foifeito") || k.includes("feito") || k.includes("obs") || k.includes("observacao")) {
+              tIdx.oQueFoiFeito = i;
+            }
           });
 
           tRaw.forEach((rowObj, rowIdx) => {
@@ -1431,9 +1462,9 @@
             trackingMap.set(chave, {
               chave,
               idAcao: String(vals[tIdx.idAcao ?? 1] ?? "").trim(),
-              ciclo: String(vals[tIdx.ciclo ?? 2] ?? "").trim(),
+              competencia: String(vals[tIdx.competencia ?? 2] ?? "").trim(),
               status: String(vals[tIdx.status ?? 3] ?? "").trim(),
-              observacao: String(vals[tIdx.observacao ?? 4] ?? "").trim(),
+              oQueFoiFeito: String(vals[tIdx.oQueFoiFeito ?? 4] ?? "").trim(),
               rowIndex: rowIdx
             });
           });
@@ -1478,7 +1509,7 @@
       );
       activeTrackingTable = CONFIG.trackingTableName;
 
-      const headers = ["Chave", "ID Acao", "Ciclo", "Status", "Observacao", "Atualizado Por", "Data Atualizacao"];
+      const headers = ["Chave", "ID Acao", "Competencia", "Status", "O que foi feito?", "Atualizado Por", "Data Atualizacao"];
       await graphFetch(
         `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeTrackingTable)}/headerRowRange`,
         "PATCH",
@@ -1492,9 +1523,15 @@
       if (!cycleObj) return;
 
       const statusSel = document.querySelector(`select[data-chave="${CSS.escape(chave)}"]`);
-      const obsInp = document.querySelector(`input[data-obs-chave="${CSS.escape(chave)}"]`);
-      const chosenStatus = statusSel ? statusSel.value : "Pendente";
-      const obsText = obsInp ? obsInp.value.trim() : "";
+      const feitoInp = document.querySelector(`input[data-feito-chave="${CSS.escape(chave)}"]`);
+      const chosenStatus = statusSel?.value === "Realizado" ? "Realizado" : "Pendente";
+      const oQueFoiFeito = feitoInp ? feitoInp.value.trim() : "";
+
+      if (!oQueFoiFeito) {
+        showBanner(`Preencha obrigatoriamente "O que foi feito?" para salvar o acompanhamento da chave ${chave}.`, "error");
+        feitoInp?.focus();
+        return;
+      }
 
       showBanner(`Gravando apontamento da chave ${chave}...`, "info");
 
@@ -1505,9 +1542,9 @@
         const entry = {
           chave: cycleObj.chave,
           idAcao: cycleObj.idAcao,
-          ciclo: cycleObj.cicloLabel,
-          status: chosenStatus,
-          observacao: obsText,
+          competencia: cycleObj.competencia,
+          statusEscolhido: chosenStatus,
+          oQueFoiFeito,
           atualizadoPor: currentUser?.username || "",
           dataAtualizacao: new Date().toISOString()
         };
@@ -1530,7 +1567,7 @@
         }
 
         await loadAllWorkbookData(false);
-        showBanner(`Apontamento salvo com chave ${chave}.`, "success");
+        showBanner(`Apontamento salvo com chave ${chave} (Competência: ${cycleObj.competencia}).`, "success");
       } catch (err) {
         showBanner("Erro ao gravar apontamento: " + err.message, "error");
       }
@@ -1758,7 +1795,7 @@
         if (fArea && c.meta.area !== fArea) return false;
         if (fStatus && c.status !== fStatus) return false;
         if (fSearch) {
-          const hay = `${c.chave} ${c.idAcao} ${c.cicloLabel} ${c.meta.safra} ${c.meta.area} ${c.meta.acaoMacro} ${c.meta.responsavel}`.toLowerCase();
+          const hay = `${c.chave} ${c.idAcao} ${c.competencia} ${c.cicloLabel} ${c.meta.safra} ${c.meta.area} ${c.meta.acaoMacro} ${c.meta.responsavel} ${c.oQueFoiFeito}`.toLowerCase();
           if (!hay.includes(fSearch)) return false;
         }
         return true;
@@ -1775,7 +1812,7 @@
           <td><span class="key-code">${escapeHtml(c.chave)}</span></td>
           <td><strong>${escapeHtml(c.idAcao)}</strong></td>
           <td>
-            <strong>${escapeHtml(c.cicloLabel)}</strong><br>
+            <strong>${escapeHtml(c.competencia)}</strong><br>
             <small style="color:var(--text-muted)">Venc.: ${escapeHtml(formatDateBR(c.dueDate))}</small>
           </td>
           <td>
@@ -1785,9 +1822,8 @@
           <td>${escapeHtml(c.meta.acaoMacro)}</td>
           <td>
             <select class="status-select" data-chave="${escapeHtml(c.chave)}">
-              <option value="Pendente" ${c.status === "Pendente" ? "selected" : ""}>Pendente</option>
-              <option value="Realizado" ${c.status === "Realizado" ? "selected" : ""}>Realizado</option>
-              <option value="Fora do Prazo" ${c.status === "Fora do Prazo" ? "selected" : ""}>Fora do Prazo</option>
+              <option value="Pendente" ${c.statusEscolhido === "Pendente" ? "selected" : ""}>Pendente</option>
+              <option value="Realizado" ${c.statusEscolhido === "Realizado" ? "selected" : ""}>Realizado</option>
             </select>
             <div style="margin-top:0.25rem;">
               <span class="badge ${statusBadgeClass(c.status)}">${escapeHtml(c.status)}</span>
@@ -1796,10 +1832,11 @@
           <td>
             <input
               type="text"
-              class="obs-input"
-              data-obs-chave="${escapeHtml(c.chave)}"
-              value="${escapeHtml(c.observacao || "")}"
-              placeholder="Observação..."
+              class="feito-input"
+              data-feito-chave="${escapeHtml(c.chave)}"
+              value="${escapeHtml(c.oQueFoiFeito || "")}"
+              placeholder="Descreva o que está sendo feito..."
+              required
             />
           </td>
           <td>
