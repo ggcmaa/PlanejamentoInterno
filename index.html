@@ -372,7 +372,6 @@
       display: inline-block;
       white-space: nowrap;
     }
-    .badge-freq { background: #e8f2fc; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .badge-done { background: var(--success-bg); color: var(--success-text); border: 1px solid #bbf7d0; }
     .badge-pend { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fde68a; }
     .badge-late { background: var(--late-bg); color: var(--late-text); border: 1px solid #fecaca; }
@@ -426,7 +425,7 @@
       <div class="brand-divider"></div>
       <div>
         <h1>Planejamento da Safra • Gente & Gestão</h1>
-        <span>Planilha Excel via Microsoft Graph API • Tabela Principal & Tabela2</span>
+        <span>Gestão de Metas Macro, Ciclos e Apontamentos</span>
       </div>
     </div>
     <div class="user-controls">
@@ -449,7 +448,7 @@
         onerror="this.style.display='none';"
       />
       <h2>Acesso Corporativo</h2>
-      <p>Entre com sua conta Microsoft 365 para autenticar via Entra ID e gerenciar as metas macro, ciclos e apontamentos na planilha da CMAA.</p>
+      <p>Entre com sua conta Microsoft 365 para autenticar via Entra ID e gerenciar as metas macro, ciclos e apontamentos da safra.</p>
       <button onclick="signIn()">Autenticar com Microsoft</button>
     </section>
 
@@ -457,7 +456,7 @@
     <section id="appView" class="hidden">
       <div class="tabs">
         <button id="tabBtnCadastro" class="tab-btn active" onclick="switchTab('cadastro')">Cadastro de Metas Macro</button>
-        <button id="tabBtnCiclos" class="tab-btn" onclick="switchTab('ciclos')">Ciclos & Apontamentos (Tabela2)</button>
+        <button id="tabBtnCiclos" class="tab-btn" onclick="switchTab('ciclos')">Ciclos & Apontamentos</button>
         <button id="tabBtnIndicadores" class="tab-btn" onclick="switchTab('indicadores')">Indicadores</button>
       </div>
 
@@ -465,7 +464,7 @@
       <section id="tabCadastro">
         <div class="card">
           <h2>Cadastro de Metas Macro em Lote</h2>
-          <p class="sub">Adicione quantas ações precisar no lote. O código sequencial segue o último registro da coluna <strong>ID Acao</strong> na planilha e o responsável é o usuário logado.</p>
+          <p class="sub">Adicione quantas ações precisar no lote. O código sequencial segue o último registro da coluna <strong>ID Acao</strong> e o responsável é o usuário logado.</p>
 
           <form id="metaMacroForm" onsubmit="submitMetaMacroBatch(event)">
             <div class="batch-header-grid">
@@ -495,7 +494,7 @@
               <button type="button" class="btn-outline" onclick="addActionRow()">+ Adicionar Ação</button>
               <div class="right-actions">
                 <button type="button" class="btn-outline" onclick="resetBatchForm()">Limpar Lote</button>
-                <button type="submit" id="btnSalvarExcel">Salvar Lote na Planilha</button>
+                <button type="submit" id="btnSalvarExcel">Salvar Lote</button>
               </div>
             </div>
           </form>
@@ -505,8 +504,8 @@
       <!-- ABA 2: CICLOS DESMEMBRADOS & APONTAMENTOS -->
       <section id="tabCiclos" class="hidden">
         <div class="card">
-          <h2>Ciclos Desmembrados & Apontamento na Tabela2</h2>
-          <p class="sub">As metas macro são desmembradas por periodicidade e período (início ao fim). Cada ciclo possui a chave <strong>ID_ACAO_C01</strong>, <strong>_C02</strong>... vinculada ao <strong>ID Acao</strong> e grava na <strong>Tabela2</strong>.</p>
+          <h2>Ciclos Desmembrados & Apontamentos</h2>
+          <p class="sub">As metas macro são desmembradas por periodicidade e período (início ao fim). Cada ciclo possui chave sequencial vinculada ao <strong>ID Acao</strong> para registro de andamento.</p>
 
           <div class="toolbar">
             <select id="filterSafra" onchange="renderCyclesTable()">
@@ -529,7 +528,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>Chave (Tabela2)</th>
+                  <th>Chave</th>
                   <th>ID Acao</th>
                   <th>Ciclo / Vencimento</th>
                   <th>Safra / Área</th>
@@ -584,7 +583,7 @@
 
         <div class="card">
           <h2>Indicadores por Área</h2>
-          <p class="sub">Visão comparativa por área com base na chave sequencial do ID Acao e nos apontamentos da Tabela2.</p>
+          <p class="sub">Visão comparativa por área com base na chave sequencial do ID Acao e nos apontamentos registrados.</p>
           <div class="table-wrapper">
             <table>
               <thead>
@@ -1002,7 +1001,7 @@
       );
       const tables = tablesRes.value || [];
       if (tables.length === 0) {
-        throw new Error(`Nenhuma Tabela Excel formatada foi encontrada em "${item.name}".`);
+        throw new Error(`Nenhuma tabela formatada foi encontrada em "${item.name}".`);
       }
 
       const matchedMain = tables.find(t => normKey(t.name) === normKey(CONFIG.mainTableName)) || tables[0];
@@ -1026,7 +1025,7 @@
       }
 
       const tag = document.getElementById("workbookTag");
-      tag.textContent = `📊 ${item.name} • ${activeMainTable} / ${activeTrackingTable}`;
+      tag.textContent = `📊 ${item.name}`;
       tag.classList.remove("hidden");
 
       return driveItemInfo;
@@ -1035,7 +1034,6 @@
     function parseExcelDate(val) {
       if (val === null || val === undefined || val === "") return null;
 
-      // 1. Número serial do Excel (ex.: 46478) ou string numérica pura
       const numericCandidate = typeof val === "number"
         ? val
         : (/^\d{4,6}(\.\d+)?$/.test(String(val).trim()) ? Number(String(val).trim()) : NaN);
@@ -1052,7 +1050,6 @@
 
       const s = String(val).trim();
 
-      // 2. ISO YYYY-MM-DD
       const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
       if (isoMatch) {
         const y = Number(isoMatch[1]);
@@ -1064,7 +1061,6 @@
         return null;
       }
 
-      // 3. Formato BR DD/MM/YYYY
       const brMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       if (brMatch) {
         const d = Number(brMatch[1]);
@@ -1233,7 +1229,7 @@
       if (isSyncing) return;
       isSyncing = true;
       if (showProgressBanner) {
-        showBanner("Sincronizando planilha principal e Tabela2...", "info");
+        showBanner("Sincronizando dados...", "info");
       }
 
       try {
@@ -1303,14 +1299,14 @@
             });
           });
         } catch {
-          // Tabela2 ainda não criada
+          // Tabela de apontamentos será criada no primeiro salvamento se necessário
         }
 
         rebuildExpandedCycles();
         if (showProgressBanner) hideBanner();
       } catch (err) {
         console.error("[Graph] Erro ao sincronizar:", err);
-        showBanner("Erro ao sincronizar planilha: " + err.message, "error");
+        showBanner("Erro ao sincronizar dados: " + err.message, "error");
       } finally {
         isSyncing = false;
       }
@@ -1361,7 +1357,7 @@
       const chosenStatus = statusSel ? statusSel.value : "Pendente";
       const obsText = obsInp ? obsInp.value.trim() : "";
 
-      showBanner(`Gravando apontamento da chave ${chave} na ${activeTrackingTable}...`, "info");
+      showBanner(`Gravando apontamento da chave ${chave}...`, "info");
 
       try {
         const info = await ensureWorkbookResolved(false);
@@ -1395,9 +1391,9 @@
         }
 
         await loadAllWorkbookData(false);
-        showBanner(`Apontamento salvo na ${activeTrackingTable} com chave ${chave}.`, "success");
+        showBanner(`Apontamento salvo com chave ${chave}.`, "success");
       } catch (err) {
-        showBanner("Erro ao gravar na Tabela2: " + err.message, "error");
+        showBanner("Erro ao gravar apontamento: " + err.message, "error");
       }
     }
 
@@ -1425,7 +1421,7 @@
 
       const btn = document.getElementById("btnSalvarExcel");
       btn.disabled = true;
-      btn.textContent = "Gravando na Planilha...";
+      btn.textContent = "Gravando...";
 
       try {
         const info = await ensureWorkbookResolved(false);
@@ -1441,10 +1437,10 @@
         await loadAllWorkbookData(false);
         showBanner(`${batchItems.length} meta(s) macro gravada(s) e desmembrada(s) em ciclos com sucesso!`, "success");
       } catch (err) {
-        showBanner("Erro ao gravar na planilha: " + err.message, "error");
+        showBanner("Erro ao gravar: " + err.message, "error");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Salvar Lote na Planilha";
+        btn.textContent = "Salvar Lote";
       }
     }
 
