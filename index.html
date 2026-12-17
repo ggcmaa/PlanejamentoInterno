@@ -792,10 +792,75 @@
         .replace(/[^a-z0-9]/g, "");
     }
 
-    function makeCompositeKey(idAcao, competencia) {
-      const idNorm = String(idAcao || "").trim().toLowerCase();
+    function normalizeCompetenciaVariants(compVal) {
+      const variants = new Set();
+      if (compVal === null || compVal === undefined) return variants;
+
+      const parsedDate = parseExcelDate(compVal);
+      if (parsedDate) {
+        const m = parsedDate.getMonth() + 1;
+        const y = parsedDate.getFullYear();
+        const mm = String(m).padStart(2, "0");
+        variants.add(`${mm}/${y}`);
+        variants.add(`${m}/${y}`);
+        variants.add(`${y}-${mm}`);
+      }
+
+      const raw = String(compVal).trim().replace(/\s+/g, " ");
+      if (!raw) return variants;
+
+      const lower = raw.toLowerCase();
+      variants.add(lower);
+
+      const compact = lower
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[º°]/g, "")
+        .replace(/\s+/g, "");
+      variants.add(compact);
+
+      const mmYyyyMatch = raw.match(/^(\d{1,2})\s*\/\s*(\d{4})$/);
+      if (mmYyyyMatch) {
+        const m = Number(mmYyyyMatch[1]);
+        const y = mmYyyyMatch[2];
+        if (m >= 1 && m <= 12) {
+          const mm = String(m).padStart(2, "0");
+          variants.add(`${mm}/${y}`);
+          variants.add(`${m}/${y}`);
+          variants.add(`${mm}${y}`);
+          variants.add(`${m}${y}`);
+        }
+      }
+
+      return variants;
+    }
+
+    function getCandidateCompositeKeys(idAcao, competencia) {
+      const idTrim = String(idAcao || "").trim();
+      const idLower = idTrim.toLowerCase();
+      const compVariants = normalizeCompetenciaVariants(competencia);
+      const keys = [];
+
+      compVariants.forEach(cv => {
+        keys.push(`${idLower}||${cv}`);
+        keys.push(`${idTrim}||${cv}`);
+      });
+
+      return keys;
+    }
+
+    function getPrimaryCompositeKey(idAcao, competencia) {
+      const idLower = String(idAcao || "").trim().toLowerCase();
       const compNorm = String(competencia || "").trim().toLowerCase().replace(/\s+/g, " ");
-      return `${idNorm}||${compNorm}`;
+      return `${idLower}||${compNorm}`;
+    }
+
+    function findTrackingRecord(idAcao, competencia) {
+      const keys = getCandidateCompositeKeys(idAcao, competencia);
+      for (const k of keys) {
+        if (trackingMap.has(k)) return trackingMap.get(k);
+      }
+      return null;
     }
 
     function sanitizeSegment(str, fallback = "NA") {
@@ -1282,7 +1347,7 @@
         const yyyy = safeEnd.getFullYear();
         const competencia = `${mm}/${yyyy}`;
         list.push({
-          compKey: makeCompositeKey(meta.idAcao, competencia),
+          compKey: getPrimaryCompositeKey(meta.idAcao, competencia),
           idAcao: meta.idAcao,
           cycleIndex: 1,
           competencia,
@@ -1324,7 +1389,7 @@
         }
 
         list.push({
-          compKey: makeCompositeKey(meta.idAcao, competencia),
+          compKey: getPrimaryCompositeKey(meta.idAcao, competencia),
           idAcao: meta.idAcao,
           cycleIndex: idx,
           competencia,
@@ -1341,7 +1406,7 @@
     }
 
     function computeEffectiveStatus(cycleObj) {
-      const saved = trackingMap.get(cycleObj.compKey);
+      const saved = findTrackingRecord(cycleObj.idAcao, cycleObj.competencia);
       const chosenRaw = saved?.status || "";
       const chosenNorm = normKey(chosenRaw);
 
@@ -1479,16 +1544,16 @@
             if (!vals.some(v => String(v ?? "").trim() !== "")) return;
 
             const idAcao = String(vals[colIdAcao] ?? "").trim();
-            const competencia = String(vals[colCompetencia] ?? "").trim();
+            const competenciaRaw = vals[colCompetencia];
+            const competencia = String(competenciaRaw ?? "").trim();
             if (!idAcao || !competencia) return;
 
-            const compKey = makeCompositeKey(idAcao, competencia);
             const rawDate = colData >= 0 ? vals[colData] : "";
             const parsedTs = rawDate ? Date.parse(String(rawDate)) : NaN;
             const sortTs = Number.isNaN(parsedTs) ? rowIdx : parsedTs;
 
             const candidate = {
-              compKey,
+              compKey: getPrimaryCompositeKey(idAcao, competencia),
               idAcao,
               competencia,
               status: String(vals[colStatus] ?? "").trim(),
@@ -1497,10 +1562,13 @@
               _sortTs: sortTs
             };
 
-            const prev = trackingMap.get(compKey);
-            if (!prev || candidate._sortTs >= prev._sortTs) {
-              trackingMap.set(compKey, candidate);
-            }
+            const candidateKeys = getCandidateCompositeKeys(idAcao, competenciaRaw);
+            candidateKeys.forEach(k => {
+              const prev = trackingMap.get(k);
+              if (!prev || candidate._sortTs >= prev._sortTs) {
+                trackingMap.set(k, candidate);
+              }
+            });
           });
         } catch (trackErr) {
           console.warn("[Tabela02] Falha ao ler apontamentos:", trackErr);
@@ -1583,7 +1651,7 @@
         };
 
         const rowValues = buildTrackingRowArray(entry);
-        const existingSaved = trackingMap.get(compKey);
+        const existingSaved = findTrackingRecord(cycleObj.idAcao, cycleObj.competencia);
 
         if (existingSaved && typeof existingSaved.rowIndex === "number") {
           await graphFetch(
