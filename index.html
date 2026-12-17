@@ -356,13 +356,14 @@
 
     .key-code {
       font-family: Consolas, monospace;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       color: var(--accent-hover);
       background: #edf7f1;
-      padding: 0.2rem 0.45rem;
+      padding: 0.22rem 0.48rem;
       border-radius: 4px;
       display: inline-block;
+      line-height: 1.35;
     }
 
     .badge {
@@ -536,7 +537,7 @@
       <section id="tabCiclos" class="hidden">
         <div class="card">
           <h2>Ciclos Desmembrados & Apontamentos</h2>
-          <p class="sub">O status atual consulta a <strong>Tabela02</strong> e calcula <strong>Fora do Prazo</strong> automaticamente quando não estiver <strong>Realizado</strong> e a data de vencimento já tiver passado. Preencha obrigatoriamente <strong>O que foi feito?</strong> detalhando o que está sendo feito para atingir o acompanhamento.</p>
+          <p class="sub">Consulta a <strong>Tabela02</strong> pelas colunas chave <strong>ID Acao</strong> + <strong>Competencia</strong> para trazer o status e a descrição mais recentes. O status <strong>Fora do Prazo</strong> é calculado automaticamente quando não estiver <strong>Realizado</strong> e a data de vencimento já tiver passado.</p>
 
           <div class="toolbar">
             <select id="filterSafra" onchange="renderCyclesTable()">
@@ -551,7 +552,7 @@
               <option value="Realizado">Realizado</option>
               <option value="Fora do Prazo">Fora do Prazo</option>
             </select>
-            <input type="text" id="filterSearch" placeholder="Buscar por chave, ID Acao, competência, ação macro ou responsável..." oninput="renderCyclesTable()" />
+            <input type="text" id="filterSearch" placeholder="Buscar por ID Acao, competência, ação macro ou responsável..." oninput="renderCyclesTable()" />
             <button class="btn-outline" onclick="loadAllWorkbookData(true)">↻ Sincronizar</button>
           </div>
 
@@ -559,7 +560,6 @@
             <table>
               <thead>
                 <tr>
-                  <th>Chave</th>
                   <th>ID Acao</th>
                   <th>Competência / Venc.</th>
                   <th>Safra / Área</th>
@@ -570,7 +570,7 @@
                 </tr>
               </thead>
               <tbody id="cyclesBody">
-                <tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:2rem;">Carregando ciclos e apontamentos...</td></tr>
+                <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:2rem;">Carregando ciclos e apontamentos...</td></tr>
               </tbody>
             </table>
           </div>
@@ -792,6 +792,12 @@
         .replace(/[^a-z0-9]/g, "");
     }
 
+    function makeCompositeKey(idAcao, competencia) {
+      const idNorm = String(idAcao || "").trim().toLowerCase();
+      const compNorm = String(competencia || "").trim().toLowerCase().replace(/\s+/g, " ");
+      return `${idNorm}||${compNorm}`;
+    }
+
     function sanitizeSegment(str, fallback = "NA") {
       const cleaned = String(str || "")
         .normalize("NFD")
@@ -839,11 +845,6 @@
       const dtHoraSeg = getDataHoraSegment(dateObj);
       const seqStr = String(nextSeq).padStart(3, "0");
       return `${safraSeg}_${areaSeg}_${userSeg}_${dtHoraSeg}_${seqStr}`;
-    }
-
-    function buildCycleKey(idAcao, cycleIndex) {
-      const cNum = String(cycleIndex).padStart(2, "0");
-      return `${idAcao}_C${cNum}`;
     }
 
     function addActionRow() {
@@ -1156,7 +1157,7 @@
         );
         trackingTableColumns = (trackColsRes.value || []).map(c => c.name);
       } else {
-        trackingTableColumns = ["Chave", "ID Acao", "Competencia", "Status", "O que foi feito?", "Atualizado Por", "Data Atualizacao"];
+        trackingTableColumns = ["ID Acao", "Competencia", "Status", "O que foi feito?", "Atualizado Por", "Data Atualizacao"];
       }
 
       const tag = document.getElementById("workbookTag");
@@ -1246,7 +1247,6 @@
     function buildTrackingRowArray(entry) {
       return trackingTableColumns.map(colName => {
         const k = normKey(colName);
-        if (k.includes("chave") || k === "key") return entry.chave;
         if (k.includes("idacao") || k === "id") return entry.idAcao;
         if (k.includes("competencia") || k.includes("ciclo")) return entry.competencia;
         if (k.includes("status") || k.includes("situacao")) return entry.statusEscolhido;
@@ -1280,11 +1280,12 @@
       if (isUnica) {
         const mm = String(safeEnd.getMonth() + 1).padStart(2, "0");
         const yyyy = safeEnd.getFullYear();
+        const competencia = `${mm}/${yyyy}`;
         list.push({
-          chave: buildCycleKey(meta.idAcao, 1),
+          compKey: makeCompositeKey(meta.idAcao, competencia),
           idAcao: meta.idAcao,
           cycleIndex: 1,
-          competencia: `${mm}/${yyyy}`,
+          competencia,
           cicloLabel: `Única (${formatDateBR(safeEnd)})`,
           dueDate: safeEnd,
           meta
@@ -1323,7 +1324,7 @@
         }
 
         list.push({
-          chave: buildCycleKey(meta.idAcao, idx),
+          compKey: makeCompositeKey(meta.idAcao, competencia),
           idAcao: meta.idAcao,
           cycleIndex: idx,
           competencia,
@@ -1340,7 +1341,7 @@
     }
 
     function computeEffectiveStatus(cycleObj) {
-      const saved = trackingMap.get(cycleObj.chave);
+      const saved = trackingMap.get(cycleObj.compKey);
       const chosenRaw = saved?.status || "";
       const chosenNorm = normKey(chosenRaw);
 
@@ -1457,31 +1458,52 @@
           const tIdx = {};
           trackingTableColumns.forEach((c, i) => {
             const k = normKey(c);
-            if (k.includes("chave") || k === "key") tIdx.chave = i;
-            else if (k.includes("idacao") || k === "id") tIdx.idAcao = i;
-            else if (k.includes("competencia") || k.includes("ciclo")) tIdx.competencia = i;
-            else if (k.includes("status") || k.includes("situacao")) tIdx.status = i;
-            else if (k.includes("foifeito") || k.includes("feito") || k.includes("obs") || k.includes("observacao")) {
+            if (tIdx.idAcao === undefined && (k.includes("idacao") || k === "id")) tIdx.idAcao = i;
+            else if (tIdx.competencia === undefined && (k.includes("competencia") || k.includes("ciclo"))) tIdx.competencia = i;
+            else if (tIdx.status === undefined && (k.includes("status") || k.includes("situacao"))) tIdx.status = i;
+            else if (tIdx.oQueFoiFeito === undefined && (k.includes("foifeito") || k.includes("feito") || k.includes("obs") || k.includes("observacao"))) {
               tIdx.oQueFoiFeito = i;
+            } else if (tIdx.dataAtualizacao === undefined && (k.includes("data") || k.includes("atualizacao"))) {
+              tIdx.dataAtualizacao = i;
             }
           });
+
+          const colIdAcao = tIdx.idAcao ?? 0;
+          const colCompetencia = tIdx.competencia ?? 1;
+          const colStatus = tIdx.status ?? 2;
+          const colFeito = tIdx.oQueFoiFeito ?? 3;
+          const colData = tIdx.dataAtualizacao ?? -1;
 
           tRaw.forEach((rowObj, rowIdx) => {
             const vals = rowObj.values?.[0] || [];
             if (!vals.some(v => String(v ?? "").trim() !== "")) return;
-            const chave = String(vals[tIdx.chave ?? 0] ?? "").trim();
-            if (!chave) return;
-            trackingMap.set(chave, {
-              chave,
-              idAcao: String(vals[tIdx.idAcao ?? 1] ?? "").trim(),
-              competencia: String(vals[tIdx.competencia ?? 2] ?? "").trim(),
-              status: String(vals[tIdx.status ?? 3] ?? "").trim(),
-              oQueFoiFeito: String(vals[tIdx.oQueFoiFeito ?? 4] ?? "").trim(),
-              rowIndex: rowIdx
-            });
+
+            const idAcao = String(vals[colIdAcao] ?? "").trim();
+            const competencia = String(vals[colCompetencia] ?? "").trim();
+            if (!idAcao || !competencia) return;
+
+            const compKey = makeCompositeKey(idAcao, competencia);
+            const rawDate = colData >= 0 ? vals[colData] : "";
+            const parsedTs = rawDate ? Date.parse(String(rawDate)) : NaN;
+            const sortTs = Number.isNaN(parsedTs) ? rowIdx : parsedTs;
+
+            const candidate = {
+              compKey,
+              idAcao,
+              competencia,
+              status: String(vals[colStatus] ?? "").trim(),
+              oQueFoiFeito: String(vals[colFeito] ?? "").trim(),
+              rowIndex: rowIdx,
+              _sortTs: sortTs
+            };
+
+            const prev = trackingMap.get(compKey);
+            if (!prev || candidate._sortTs >= prev._sortTs) {
+              trackingMap.set(compKey, candidate);
+            }
           });
-        } catch {
-          // Se Tabela02 ainda não existir, será criada ao salvar o primeiro apontamento
+        } catch (trackErr) {
+          console.warn("[Tabela02] Falha ao ler apontamentos:", trackErr);
         }
 
         rebuildExpandedCycles();
@@ -1511,7 +1533,7 @@
       const created = await graphFetch(
         `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/add`,
         "POST",
-        { address: "A1:G1", hasHeaders: true }
+        { address: "A1:F1", hasHeaders: true }
       );
 
       await graphFetch(
@@ -1521,7 +1543,7 @@
       );
       activeTrackingTable = CONFIG.trackingTableName;
 
-      const headers = ["Chave", "ID Acao", "Competencia", "Status", "O que foi feito?", "Atualizado Por", "Data Atualizacao"];
+      const headers = ["ID Acao", "Competencia", "Status", "O que foi feito?", "Atualizado Por", "Data Atualizacao"];
       await graphFetch(
         `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeTrackingTable)}/headerRowRange`,
         "PATCH",
@@ -1530,29 +1552,28 @@
       trackingTableColumns = headers;
     }
 
-    async function saveCycleTracking(chave) {
-      const cycleObj = expandedCycles.find(c => c.chave === chave);
+    async function saveCycleTracking(compKey) {
+      const cycleObj = expandedCycles.find(c => c.compKey === compKey);
       if (!cycleObj) return;
 
-      const statusSel = document.querySelector(`select[data-chave="${CSS.escape(chave)}"]`);
-      const feitoTa = document.querySelector(`textarea[data-feito-chave="${CSS.escape(chave)}"]`);
+      const statusSel = document.querySelector(`select[data-comp-key="${CSS.escape(compKey)}"]`);
+      const feitoTa = document.querySelector(`textarea[data-feito-key="${CSS.escape(compKey)}"]`);
       const chosenStatus = statusSel?.value === "Realizado" ? "Realizado" : "Pendente";
       const oQueFoiFeito = feitoTa ? feitoTa.value.trim() : "";
 
       if (!oQueFoiFeito) {
-        showBanner(`Preencha obrigatoriamente "O que foi feito?" para salvar o acompanhamento da chave ${chave}.`, "error");
+        showBanner(`Preencha obrigatoriamente "O que foi feito?" para salvar o acompanhamento de ${cycleObj.competencia}.`, "error");
         feitoTa?.focus();
         return;
       }
 
-      showBanner(`Gravando apontamento da chave ${chave} na Tabela02...`, "info");
+      showBanner(`Gravando apontamento (${cycleObj.idAcao} • ${cycleObj.competencia}) na Tabela02...`, "info");
 
       try {
         const info = await ensureWorkbookResolved(false);
         await ensureTrackingTableExists(info);
 
         const entry = {
-          chave: cycleObj.chave,
           idAcao: cycleObj.idAcao,
           competencia: cycleObj.competencia,
           statusEscolhido: chosenStatus,
@@ -1562,7 +1583,7 @@
         };
 
         const rowValues = buildTrackingRowArray(entry);
-        const existingSaved = trackingMap.get(chave);
+        const existingSaved = trackingMap.get(compKey);
 
         if (existingSaved && typeof existingSaved.rowIndex === "number") {
           await graphFetch(
@@ -1579,7 +1600,7 @@
         }
 
         await loadAllWorkbookData(false);
-        showBanner(`Apontamento salvo na Tabela02 com chave ${chave} (Competência: ${cycleObj.competencia}).`, "success");
+        showBanner(`Apontamento salvo na Tabela02 (${cycleObj.idAcao} • Competência: ${cycleObj.competencia}).`, "success");
       } catch (err) {
         showBanner("Erro ao gravar apontamento: " + err.message, "error");
       }
@@ -1807,7 +1828,7 @@
         if (fArea && c.meta.area !== fArea) return false;
         if (fStatus && c.status !== fStatus) return false;
         if (fSearch) {
-          const hay = `${c.chave} ${c.idAcao} ${c.competencia} ${c.cicloLabel} ${c.meta.safra} ${c.meta.area} ${c.meta.acaoMacro} ${c.meta.responsavel} ${c.oQueFoiFeito}`.toLowerCase();
+          const hay = `${c.idAcao} ${c.competencia} ${c.cicloLabel} ${c.meta.safra} ${c.meta.area} ${c.meta.acaoMacro} ${c.meta.responsavel} ${c.oQueFoiFeito}`.toLowerCase();
           if (!hay.includes(fSearch)) return false;
         }
         return true;
@@ -1815,14 +1836,13 @@
 
       const tbody = document.getElementById("cyclesBody");
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:2rem;">Nenhum ciclo encontrado para os filtros atuais.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:2rem;">Nenhum ciclo encontrado para os filtros atuais.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = list.map(c => `
         <tr>
-          <td><span class="key-code">${escapeHtml(c.chave)}</span></td>
-          <td><strong>${escapeHtml(c.idAcao)}</strong></td>
+          <td><span class="key-code">${escapeHtml(c.idAcao)}</span></td>
           <td>
             <strong>${escapeHtml(c.competencia)}</strong><br>
             <small style="color:var(--text-muted)">Venc.: ${escapeHtml(formatDateBR(c.dueDate))}</small>
@@ -1836,7 +1856,7 @@
             <div style="margin-bottom:0.35rem;">
               <span class="badge ${statusBadgeClass(c.status)}">${escapeHtml(c.status)}</span>
             </div>
-            <select class="status-select" data-chave="${escapeHtml(c.chave)}">
+            <select class="status-select" data-comp-key="${escapeHtml(c.compKey)}">
               <option value="Pendente" ${c.statusEscolhido === "Pendente" ? "selected" : ""}>Pendente</option>
               <option value="Realizado" ${c.statusEscolhido === "Realizado" ? "selected" : ""}>Realizado</option>
             </select>
@@ -1844,13 +1864,13 @@
           <td>
             <textarea
               class="feito-textarea"
-              data-feito-chave="${escapeHtml(c.chave)}"
+              data-feito-key="${escapeHtml(c.compKey)}"
               placeholder="Descreva o que está sendo feito para atingir o acompanhamento..."
               required
             >${escapeHtml(c.oQueFoiFeito || "")}</textarea>
           </td>
           <td>
-            <button type="button" class="btn-sm" onclick="saveCycleTracking('${escapeHtml(c.chave)}')">Salvar</button>
+            <button type="button" class="btn-sm" onclick="saveCycleTracking('${escapeHtml(c.compKey)}')">Salvar</button>
           </td>
         </tr>
       `).join("");
