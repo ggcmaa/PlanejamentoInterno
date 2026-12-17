@@ -583,7 +583,7 @@
 
         <div class="card">
           <h2>Indicadores por Área</h2>
-          <p class="sub">Visão comparativa por área com base na chave sequencial do ID Acao e nos apontamentos registrados.</p>
+          <p class="sub">Visão comparativa por área com base na coluna Área e nos apontamentos registrados.</p>
           <div class="table-wrapper">
             <table>
               <thead>
@@ -1086,11 +1086,11 @@
     function buildMainRowArray(record) {
       return mainTableColumns.map(colName => {
         const k = normKey(colName);
-        if (k.includes("idacao") || k === "id") return record.idAcao;
-        if (k.includes("safra")) return record.safra;
-        if (k.includes("subarea")) return record.subArea;
-        if (k.includes("area")) return record.area;
-        if (k.includes("acaomacro") || k.includes("acoesmacro") || k.includes("acao")) return record.acaoMacro;
+        if (k === "idacao" || k === "id") return record.idAcao;
+        if (k === "safra") return record.safra;
+        if (k === "subarea" || k.includes("subarea")) return record.subArea;
+        if (k === "area") return record.area;
+        if (k.includes("acaomacro") || k.includes("acoesmacro") || k === "acao") return record.acaoMacro;
         if (k.includes("prazo") || k.includes("frequencia") || k.includes("freq")) return record.prazoFreq;
         if (k.includes("datainicio") || k.includes("inicio")) return record.dataInicio;
         if (k.includes("dataencerramento") || k.includes("encerramento") || k.includes("datafim") || k.includes("fim")) return record.dataFim;
@@ -1239,18 +1239,28 @@
           `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables/${encodeURIComponent(activeMainTable)}/rows`
         );
         const mainRaw = (mainRes.value || []).map(r => r.values?.[0] || []);
+
         const mIdx = {};
         mainTableColumns.forEach((c, i) => {
           const k = normKey(c);
-          if (k.includes("idacao") || k === "id") mIdx.idAcao = i;
-          else if (k.includes("safra")) mIdx.safra = i;
-          else if (k.includes("subarea")) mIdx.subArea = i;
-          else if (k.includes("area")) mIdx.area = i;
-          else if (k.includes("acaomacro") || k.includes("acoesmacro") || k.includes("acao")) mIdx.acaoMacro = i;
-          else if (k.includes("prazo") || k.includes("frequencia") || k.includes("freq")) mIdx.prazoFreq = i;
-          else if (k.includes("datainicio") || k.includes("inicio")) mIdx.dataInicio = i;
-          else if (k.includes("dataencerramento") || k.includes("encerramento") || k.includes("datafim") || k.includes("fim")) mIdx.dataFim = i;
-          else if (k.includes("responsavel") || k.includes("usuario")) mIdx.responsavel = i;
+          if (mIdx.idAcao === undefined && (k === "idacao" || k === "id")) mIdx.idAcao = i;
+          else if (mIdx.safra === undefined && k === "safra") mIdx.safra = i;
+          else if (mIdx.subArea === undefined && k === "subarea") mIdx.subArea = i;
+          else if (mIdx.area === undefined && k === "area") mIdx.area = i;
+          else if (mIdx.acaoMacro === undefined && (k === "acaomacro" || k === "acoesmacro" || k === "acao")) mIdx.acaoMacro = i;
+          else if (mIdx.prazoFreq === undefined && (k.includes("prazo") || k.includes("frequencia") || k.includes("freq"))) mIdx.prazoFreq = i;
+          else if (mIdx.dataInicio === undefined && (k.includes("datainicio") || k.includes("inicio"))) mIdx.dataInicio = i;
+          else if (mIdx.dataFim === undefined && (k.includes("dataencerramento") || k.includes("encerramento") || k.includes("datafim") || k.includes("fim"))) mIdx.dataFim = i;
+          else if (mIdx.responsavel === undefined && (k.includes("responsavel") || k.includes("usuario"))) mIdx.responsavel = i;
+        });
+
+        mainTableColumns.forEach((c, i) => {
+          const k = normKey(c);
+          if (mIdx.idAcao === undefined && k.includes("idacao")) mIdx.idAcao = i;
+          if (mIdx.safra === undefined && k.includes("safra")) mIdx.safra = i;
+          if (mIdx.subArea === undefined && k.includes("subarea")) mIdx.subArea = i;
+          if (mIdx.area === undefined && k.includes("area") && !k.includes("subarea")) mIdx.area = i;
+          if (mIdx.acaoMacro === undefined && (k.includes("acaomacro") || k.includes("acoesmacro"))) mIdx.acaoMacro = i;
         });
 
         mainRows = mainRaw
@@ -1537,7 +1547,7 @@
       CONFIG.areas.forEach(a => areaMap.set(a, { area: a, total: 0, done: 0, pend: 0, late: 0 }));
 
       expandedCycles.forEach(c => {
-        const areaName = c.meta.area || "Sem Área";
+        const areaName = String(c.meta.area || "").trim() || "Sem Área";
         if (!areaMap.has(areaName)) {
           areaMap.set(areaName, { area: areaName, total: 0, done: 0, pend: 0, late: 0 });
         }
