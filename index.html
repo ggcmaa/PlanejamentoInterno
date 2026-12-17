@@ -126,9 +126,9 @@
       font-size: 0.78rem;
     }
     button.btn-danger:hover { background: #fee2e2; }
-    button.btn-sm { padding: 0.38rem 0.75rem; font-size: 0.78rem; }
+    button.btn-sm { padding: 0.42rem 0.85rem; font-size: 0.8rem; }
 
-    main { max-width: 1440px; margin: 1.6rem auto; padding: 0 1.5rem; }
+    main { max-width: 1520px; margin: 1.6rem auto; padding: 0 1.5rem; }
 
     .login-box {
       max-width: 470px;
@@ -342,7 +342,7 @@
       box-shadow: 0 2px 8px rgba(19, 34, 25, 0.03);
     }
     table { width: 100%; border-collapse: collapse; text-align: left; }
-    th, td { padding: 0.8rem 0.95rem; border-bottom: 1px solid var(--border-color); font-size: 0.84rem; vertical-align: middle; }
+    th, td { padding: 0.8rem 0.9rem; border-bottom: 1px solid var(--border-color); font-size: 0.84rem; vertical-align: top; }
     th {
       background: var(--bg-subtle);
       color: var(--text-muted);
@@ -350,6 +350,7 @@
       text-transform: uppercase;
       font-size: 0.71rem;
       letter-spacing: 0.04em;
+      vertical-align: middle;
     }
     tr:hover { background: #f9fbfa; }
 
@@ -381,25 +382,29 @@
       background: #ffffff;
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 0.36rem 0.55rem;
+      padding: 0.4rem 0.6rem;
       border-radius: 6px;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 600;
+      min-width: 122px;
     }
-    . feito-input {
+    .feito-textarea {
       background: #ffffff;
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 0.38rem 0.58rem;
+      padding: 0.55rem 0.7rem;
       border-radius: 6px;
-      font-size: 0.8rem;
-      min-width: 220px;
+      font-size: 0.83rem;
+      line-height: 1.42;
+      min-width: 320px;
       width: 100%;
+      min-height: 78px;
+      resize: vertical;
     }
-    .feito-input:focus {
+    .feito-textarea:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(0, 123, 54, 0.12);
+      box-shadow: 0 0 0 3px rgba(0, 123, 54, 0.12);
     }
 
     .row-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
@@ -531,7 +536,7 @@
       <section id="tabCiclos" class="hidden">
         <div class="card">
           <h2>Ciclos Desmembrados & Apontamentos</h2>
-          <p class="sub">Informe o status (<strong>Pendente</strong> ou <strong>Realizado</strong>) e descreva obrigatoriamente em <strong>O que foi feito?</strong> o que está sendo feito para atingir o acompanhamento. O status <strong>Fora do Prazo</strong> é calculado automaticamente quando vencido e não realizado.</p>
+          <p class="sub">O status atual consulta a <strong>Tabela02</strong> e calcula <strong>Fora do Prazo</strong> automaticamente quando não estiver <strong>Realizado</strong> e a data de vencimento já tiver passado. Preencha obrigatoriamente <strong>O que foi feito?</strong> detalhando o que está sendo feito para atingir o acompanhamento.</p>
 
           <div class="toolbar">
             <select id="filterSafra" onchange="renderCyclesTable()">
@@ -559,8 +564,8 @@
                   <th>Competência / Venc.</th>
                   <th>Safra / Área</th>
                   <th>Ação Macro</th>
-                  <th>Status</th>
-                  <th>O que foi feito? *</th>
+                  <th>Status (Tabela02)</th>
+                  <th style="min-width:340px;">O que foi feito? *</th>
                   <th>Ação</th>
                 </tr>
               </thead>
@@ -609,7 +614,7 @@
 
         <div class="card">
           <h2>Indicadores por Área</h2>
-          <p class="sub">Visão comparativa por área com base na coluna Área e nos apontamentos registrados.</p>
+          <p class="sub">Visão comparativa por área com base na coluna Área e nos apontamentos registrados na Tabela02.</p>
           <div class="table-wrapper">
             <table>
               <thead>
@@ -736,7 +741,7 @@
       workbookDrivePath: "General/Planejamento Safra/Planejamento Safra.xlsx",
 
       mainTableName: "TabelaPlanejamento",
-      trackingTableName: "Tabela2",
+      trackingTableName: "Tabela02",
 
       safras: [
         "2026/2027",
@@ -1097,6 +1102,13 @@
       }
     }
 
+    function resolveTrackingTableCandidate(tables) {
+      const exact = tables.find(t => normKey(t.name) === normKey(CONFIG.trackingTableName));
+      if (exact) return exact;
+      const alt = tables.find(t => ["tabela2", "apontamentos", "acompanhamento"].includes(normKey(t.name)));
+      return alt || null;
+    }
+
     async function ensureWorkbookResolved(forceRefresh = false) {
       if (driveItemInfo && !forceRefresh) return driveItemInfo;
 
@@ -1130,7 +1142,7 @@
       const matchedMain = tables.find(t => normKey(t.name) === normKey(CONFIG.mainTableName)) || tables[0];
       activeMainTable = matchedMain.name;
 
-      const matchedTracking = tables.find(t => normKey(t.name) === normKey(CONFIG.trackingTableName)) || null;
+      const matchedTracking = resolveTrackingTableCandidate(tables);
       activeTrackingTable = matchedTracking ? matchedTracking.name : CONFIG.trackingTableName;
 
       const mainColsRes = await graphFetch(
@@ -1238,7 +1250,7 @@
         if (k.includes("idacao") || k === "id") return entry.idAcao;
         if (k.includes("competencia") || k.includes("ciclo")) return entry.competencia;
         if (k.includes("status") || k.includes("situacao")) return entry.statusEscolhido;
-        if (k.includes("oque foifeito") || k.includes("oquefoifeito") || k.includes("feito") || k.includes("obs") || k.includes("observacao")) {
+        if (k.includes("foifeito") || k.includes("feito") || k.includes("obs") || k.includes("observacao")) {
           return entry.oQueFoiFeito;
         }
         if (k.includes("responsavel") || k.includes("usuario") || k.includes("por")) return entry.atualizadoPor;
@@ -1341,7 +1353,6 @@
         };
       }
 
-      const statusEscolhido = chosenNorm === "pendente" ? "Pendente" : "Pendente";
       const today = new Date();
       const todayFloor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
       const dueFloor = new Date(
@@ -1352,7 +1363,7 @@
 
       const isLate = dueFloor < todayFloor;
       return {
-        statusEscolhido,
+        statusEscolhido: "Pendente",
         statusExibido: isLate ? "Fora do Prazo" : "Pendente",
         oQueFoiFeito: saved?.oQueFoiFeito || "",
         rowIndex: saved?.rowIndex ?? null
@@ -1385,7 +1396,7 @@
       if (isSyncing) return;
       isSyncing = true;
       if (showProgressBanner) {
-        showBanner("Sincronizando dados...", "info");
+        showBanner("Sincronizando dados com a planilha e Tabela02...", "info");
       }
 
       try {
@@ -1457,6 +1468,7 @@
 
           tRaw.forEach((rowObj, rowIdx) => {
             const vals = rowObj.values?.[0] || [];
+            if (!vals.some(v => String(v ?? "").trim() !== "")) return;
             const chave = String(vals[tIdx.chave ?? 0] ?? "").trim();
             if (!chave) return;
             trackingMap.set(chave, {
@@ -1469,7 +1481,7 @@
             });
           });
         } catch {
-          // Tabela de apontamentos será criada no primeiro salvamento se necessário
+          // Se Tabela02 ainda não existir, será criada ao salvar o primeiro apontamento
         }
 
         rebuildExpandedCycles();
@@ -1486,7 +1498,7 @@
       const tablesRes = await graphFetch(
         `https://graph.microsoft.com/v1.0/sites/${info.siteId}/drive/items/${info.itemId}/workbook/tables`
       );
-      const existing = (tablesRes.value || []).find(t => normKey(t.name) === normKey(CONFIG.trackingTableName));
+      const existing = resolveTrackingTableCandidate(tablesRes.value || []);
       if (existing) {
         activeTrackingTable = existing.name;
         const colsRes = await graphFetch(
@@ -1523,17 +1535,17 @@
       if (!cycleObj) return;
 
       const statusSel = document.querySelector(`select[data-chave="${CSS.escape(chave)}"]`);
-      const feitoInp = document.querySelector(`input[data-feito-chave="${CSS.escape(chave)}"]`);
+      const feitoTa = document.querySelector(`textarea[data-feito-chave="${CSS.escape(chave)}"]`);
       const chosenStatus = statusSel?.value === "Realizado" ? "Realizado" : "Pendente";
-      const oQueFoiFeito = feitoInp ? feitoInp.value.trim() : "";
+      const oQueFoiFeito = feitoTa ? feitoTa.value.trim() : "";
 
       if (!oQueFoiFeito) {
         showBanner(`Preencha obrigatoriamente "O que foi feito?" para salvar o acompanhamento da chave ${chave}.`, "error");
-        feitoInp?.focus();
+        feitoTa?.focus();
         return;
       }
 
-      showBanner(`Gravando apontamento da chave ${chave}...`, "info");
+      showBanner(`Gravando apontamento da chave ${chave} na Tabela02...`, "info");
 
       try {
         const info = await ensureWorkbookResolved(false);
@@ -1567,7 +1579,7 @@
         }
 
         await loadAllWorkbookData(false);
-        showBanner(`Apontamento salvo com chave ${chave} (Competência: ${cycleObj.competencia}).`, "success");
+        showBanner(`Apontamento salvo na Tabela02 com chave ${chave} (Competência: ${cycleObj.competencia}).`, "success");
       } catch (err) {
         showBanner("Erro ao gravar apontamento: " + err.message, "error");
       }
@@ -1821,23 +1833,21 @@
           </td>
           <td>${escapeHtml(c.meta.acaoMacro)}</td>
           <td>
+            <div style="margin-bottom:0.35rem;">
+              <span class="badge ${statusBadgeClass(c.status)}">${escapeHtml(c.status)}</span>
+            </div>
             <select class="status-select" data-chave="${escapeHtml(c.chave)}">
               <option value="Pendente" ${c.statusEscolhido === "Pendente" ? "selected" : ""}>Pendente</option>
               <option value="Realizado" ${c.statusEscolhido === "Realizado" ? "selected" : ""}>Realizado</option>
             </select>
-            <div style="margin-top:0.25rem;">
-              <span class="badge ${statusBadgeClass(c.status)}">${escapeHtml(c.status)}</span>
-            </div>
           </td>
           <td>
-            <input
-              type="text"
-              class="feito-input"
+            <textarea
+              class="feito-textarea"
               data-feito-chave="${escapeHtml(c.chave)}"
-              value="${escapeHtml(c.oQueFoiFeito || "")}"
-              placeholder="Descreva o que está sendo feito..."
+              placeholder="Descreva o que está sendo feito para atingir o acompanhamento..."
               required
-            />
+            >${escapeHtml(c.oQueFoiFeito || "")}</textarea>
           </td>
           <td>
             <button type="button" class="btn-sm" onclick="saveCycleTracking('${escapeHtml(c.chave)}')">Salvar</button>
